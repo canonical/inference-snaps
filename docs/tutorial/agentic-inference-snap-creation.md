@@ -1,6 +1,6 @@
 # Using agentic AI to create inference snaps
 
-In this tutorial, you'll package an inference snap with Workshop and the `inference-snap-maker` SDK.
+In this tutorial, you'll package an inference snap with Workshop and the [inference snap maker SDK](https://github.com/canonical/inference-snap-maker-sdk).
 Starting from a repository created from the inference snap template, you'll prepare two input files, run the packaging pipeline through an LLM agent, then install and start the snap on your machine.
 
 You'll do this with the help of an LLM of your choice.
@@ -34,12 +34,12 @@ git clone <your-inference-snap-repo-url>
 cd <your-inference-snap-repo>
 ```
 
-List the directory contents. You should see three files:
+List the directory contents. You should see the following:
 
 ```{terminal}
 ls
 
-Makefile  README.md  workshop.yaml
+dev Makefile  README.md  renovate.json workshop.yaml
 ```
 
 These files are the inputs for the packaging pipeline.
@@ -51,85 +51,34 @@ You provide these by editing the `Makefile` and the `README.md`.
 
 ### Makefile
 
-First, open the `Makefile` and replace its contents with the following, which downloads a single *Qwen 3.5* model file:
+First, open the `Makefile`. Keep the existing targets, set `SNAP_NAME`, and replace the example download targets at the end of the file with the following, which downloads a single *Qwen 3.5* model file:
 
 ```makefile
-SHELL := /bin/bash
-
-.PHONY: all help init build install upload smoke-test install-deps init-submodules download-models
-
-# Always run `hf` via pipx to avoid relying on local `hf` installations.
-hf := pipx run --spec "huggingface_hub[cli]" hf
-
-# TODO: Replace with snap name
 SNAP_NAME ?= qwen3-5
 
-ENGINE ?= cpu
+...
 
-all: help
+download-models: download-model
 
-#
-# Main targets
-#
-
-help: ## Show this help message
-	@echo "Usage: make <target>"
-	@echo
-	@echo "Targets:"
-	@# List all targets with descriptions (lines starting with '##'):
-	@grep -E '^[a-zA-Z0-9_-]+:.*## .*$$' $(MAKEFILE_LIST) | \
-		sort | \
-		awk 'BEGIN {FS = ":.*## "}; {printf "  %-11s %s\n", $$1, $$2}'
-
-init: init-submodules install-deps download-models ## Initialize the build environment (dependencies, model weights, submodules, etc.)
-
-build: ## Build the snap
-	./dev/build.sh
-
-install: ## Install the snap
-	./dev/install.sh
-
-upload: ## Upload the snap
-	./dev/upload.sh
-
-smoke-test: ## Run smoke tests (override with SNAP_NAME=... ENGINE=...)
-	sudo ./dev/smoke-test.sh $(SNAP_NAME) $(ENGINE)
-
-#
-# Supporting targets
-#
-
-install-deps:
-	@echo "Installing dependencies..."
-	@# Ensure pipx is available for running the hf CLI.
-	@command -v pipx >/dev/null 2>&1 || { \
-		sudo apt-get update; \
-		sudo apt-get install -y pipx; \
-	}
-
-init-submodules:
-	@echo "Initializing submodules..."
-	@if git submodule status | grep -q '^-'; then \
-		git submodule update --init; \
-	fi
-
-# TODO: Update to match the expected model(s):
-download-models: download-model-4b-ud-q4-k-xl-gguf
-# TODO: Update to match the model. Add one target per model.
-download-model-4b-ud-q4-k-xl-gguf:
+download-model:
 	$(hf) download unsloth/Qwen3.5-4B-GGUF Qwen3.5-4B-UD-Q4_K_XL.gguf \
-	--local-dir components/model-q4-k-xl-gguf
+		--local-dir model-weights/model-q4-k-xl-gguf/
 ```
 
-This uses `pipx` to run the Hugging Face CLI (installing `pipx` if needed) and downloads the model file into the `components/` directory, where the pipeline expects the files that become part of the snap.
+This downloads the model file into its own directory under `model-weights/`. Each of these directories becomes a component of the snap.
+
+```{tip}
+The Snap Store rejects components larger than 5 GB.
+For larger models, split the file with `llama-gguf-split --split --split-max-size 4G`, upload the parts to Hugging Face, and download each part into its own directory under `model-weights/`.
+```
 
 ### README
 
-Next, open `README.md` and fill in the metadata block at the top of the file, between the `<!--` and `-->` comment tags, with these values:
+Next, open `README.md` and fill in the YAML frontmatter at the top of the file, between the two `---` lines, with these values:
 
-```text
+```yaml
 snap-name: qwen3-5
-snap-friendly-name: Qwen 3.5
+snap-title: Qwen 3.5
 model-card: https://qwen.ai/blog?id=qwen3.5
 http-port: 8352
 webui-http-port: 8353
@@ -138,8 +87,8 @@ engines: cpu
 
 Notice a few things about this block:
 
-- `snap-name` uses only lowercase letters, digits, and hyphens. It becomes the CLI command users run after installation.
-- The ports `8352` and `8353` must not clash with entries in the [Network ports registry](../reference/network-ports.md).
+- `snap-name` uses only lowercase letters, digits, and hyphens. It becomes the CLI command users run after installation. It must match `SNAP_NAME` in the `Makefile`.
+- `8352` and `8353` are the ports reserved for `qwen3-5` in the [Network ports registry](../reference/network-ports.md). A new snap must use the next free pair of ports instead.
 - `engines: cpu` keeps this first build simple by targeting a single hardware optimization.
 
 Your two inputs are now ready: the `Makefile` downloads the model, and the `README.md` metadata describes the snap.
@@ -201,6 +150,10 @@ In order to do that you can send this command in the OpenCode TUI:
 
 You will be prompted to select a provider and enter your API key or redirected to a web page to log in. After you connect, you can use the remote model for the packaging pipeline.
 By default, OpenCode uses the `Big Pickle` model from OpenCode Zen. You are free to use any model you prefer.
+
+```{note}
+The pipeline runs several agents in sequence that write many files. Small models, such as local models with a few billion parameters, can report a stage as successful without writing any files. Use a large model with strong tool-calling capabilities.
+```
 
 ### Run the packaging pipeline
 
