@@ -111,13 +111,8 @@ func SuggestNoActiveModel(activeEngine string) string {
 	return fmt.Sprintf("No model for %s engine fits system requirements. Run '%s use-engine --auto --verbose' for details", activeEngine, instanceName)
 }
 
-func SuggestBetterEngine() string {
-	instanceName := snap.InstanceName()
-	if instanceName == "" {
-		instanceName = "<snap-instance-name>"
-	}
-
-	return fmt.Sprintf("A better engine is available for your machine. Run %s use-engine --auto to switch.", instanceName)
+func SuggestBetterEngine(engine string) string {
+	return fmt.Sprintf("The currently active engine is not the best fit for your machine. Try %s.", engine)
 }
 
 func SuggestNoCompatibleModel(newEngine string) string {

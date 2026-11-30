@@ -99,8 +99,6 @@ func TestStatusStruct_NoActiveEngine(t *testing.T) {
 }
 
 func TestStatusBetterEngineNotice(t *testing.T) {
-	t.Setenv("SNAP_INSTANCE_NAME", "test-snap")
-	notice := "A better engine is available for your machine. Run test-snap use-engine --auto to switch."
 	tests := []struct {
 		name         string
 		machine      string
@@ -108,15 +106,15 @@ func TestStatusBetterEngineNotice(t *testing.T) {
 		engines      []string
 		experimental string
 		equalCPU     bool
-		wantNotice   bool
+		wantEngine   string
 		wantErr      string
 	}{
-		{name: "better engine", machine: "i7-1165G7", active: "cpu", engines: []string{"cpu", "intel-gpu"}, wantNotice: true},
+		{name: "better engine", machine: "i7-1165G7", active: "cpu", engines: []string{"cpu", "intel-cpu", "intel-gpu"}, wantEngine: "intel-gpu"},
 		{name: "active is best", machine: "i7-1165G7", active: "intel-gpu", engines: []string{"cpu", "intel-gpu"}},
 		{name: "equal scores", machine: "i7-1165G7", active: "cpu", engines: []string{"cpu"}, equalCPU: true},
 		{name: "experimental not selectable", machine: "i7-1165G7", active: "cpu", engines: []string{"cpu", "intel-gpu"}, experimental: "intel-gpu"},
 		{name: "no compatible engines", machine: "dummy-machine", active: "cpu-avx512", engines: []string{"cpu-avx512", "cuda-generic"}},
-		{name: "active incompatible", machine: "dummy-machine", active: "cpu-avx512", engines: []string{"cpu-avx512", "cpu"}, wantNotice: true},
+		{name: "active incompatible", machine: "dummy-machine", active: "cpu-avx512", engines: []string{"cpu-avx512", "cpu"}, wantEngine: "cpu"},
 		{name: "active missing", machine: "i7-1165G7", active: "missing", engines: []string{"cpu"}, wantErr: `active engine "missing" not found`},
 	}
 	for _, tt := range tests {
@@ -158,8 +156,8 @@ func TestStatusBetterEngineNotice(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := []string{"existing notice"}
-			if tt.wantNotice {
-				want = append(want, notice)
+			if tt.wantEngine != "" {
+				want = append(want, fmt.Sprintf("The currently active engine is not the best fit for your machine. Try %s.", tt.wantEngine))
 			}
 			if !reflect.DeepEqual(status.Notices, want) {
 				t.Fatalf("notices = %v, want %v", status.Notices, want)
@@ -304,7 +302,7 @@ func ExampleStatus_yamlBetterEngine() {
 	// model:
 	//     name: 26b-q4-k-m-gguf
 	// notices:
-	//     - A better engine is available for your machine. Run modelctl-test use-engine --auto to switch.
+	//     - The currently active engine is not the best fit for your machine. Try intel-gpu.
 }
 
 func ExampleStatus_jsonBetterEngine() {
@@ -329,7 +327,7 @@ func ExampleStatus_jsonBetterEngine() {
 	//     "name": "26b-q4-k-m-gguf"
 	//   },
 	//   "notices": [
-	//     "A better engine is available for your machine. Run modelctl-test use-engine --auto to switch."
+	//     "The currently active engine is not the best fit for your machine. Try intel-gpu."
 	//   ]
 	// }
 }

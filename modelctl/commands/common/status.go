@@ -110,7 +110,7 @@ func addBetterEngineNotice(status *Status, scored []engines.ScoredManifest) erro
 		return fmt.Errorf("selecting best engine: %w", err)
 	}
 	if best.Score > active.Score {
-		status.Notices = append(status.Notices, SuggestBetterEngine())
+		status.Notices = append(status.Notices, SuggestBetterEngine(best.Name))
 	}
 	return nil
 }

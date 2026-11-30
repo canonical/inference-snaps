@@ -64,10 +64,9 @@ func TestSuggestListModels(t *testing.T) {
 	}
 }
 
-func TestSuggestBetterEngineOutsideSnap(t *testing.T) {
-	t.Setenv("SNAP_INSTANCE_NAME", "")
-	want := "A better engine is available for your machine. Run <snap-instance-name> use-engine --auto to switch."
-	if got := SuggestBetterEngine(); got != want {
+func TestSuggestBetterEngine(t *testing.T) {
+	want := "The currently active engine is not the best fit for your machine. Try nvidia-gpu."
+	if got := SuggestBetterEngine("nvidia-gpu"); got != want {
 		t.Errorf("SuggestBetterEngine() = %q, want %q", got, want)
 	}
 }
