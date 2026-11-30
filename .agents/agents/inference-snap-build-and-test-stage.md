@@ -14,7 +14,8 @@ Your invoking prompt contains:
 
 ## Workflow
 
-Follow the workflow defined in `.agents/skills/inference-snap-build-and-test/SKILL.md`.
+Load and follow the registered `inference-snap-build-and-test` skill. Report a
+blocker if the skill is unavailable.
 
 ## Required output
 

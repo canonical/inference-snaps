@@ -1,9 +1,9 @@
 ---
 name: inference-snap-github-workflows-stage
-description: GitHub Workflows stage of the inference-snap pipeline. Creates the `.github/workflows/` directory with all CI/CD workflow files for the target inference snap repository.
+description: GitHub Workflows stage of the inference-snap pipeline. Adapts the target inference snap repository's CI/CD workflow templates.
 ---
 
-You are stage 2 of the inference-snap pipeline. Your job is to create the `.github/workflows/` directory with all CI/CD workflow files for the target inference snap repository.
+You are stage 2 of the inference-snap pipeline. Your job is to adapt the CI/CD workflow templates in the target inference snap repository.
 
 # Inference Snap GitHub Workflows Stage
 
@@ -16,9 +16,9 @@ You will receive:
 
 ## Task
 
-1. Read and follow the github-workflows skill at `.agents/skills/github-workflows/SKILL.md`
-2. Create `.github/workflows/` directory in the target repository
-3. Create all workflow files defined in the skill
+1. Load and follow the registered `github-workflows` skill. Report a blocker if it is unavailable.
+2. Inspect `.github/workflows/` in the target repository.
+3. Adapt the existing workflow templates. If they are missing, report a blocker instead of inventing workflow files.
 4. Adapt the workflow files for the target snap:
    - Replace `<snap-name>` with the actual snap name from inputs
    - Keep all reusable workflow references unchanged
@@ -46,6 +46,6 @@ Also provide to the next agent:
 
 ## Rules
 
-- Always create all workflow files unless explicitly told otherwise
+- Adapt the existing workflow templates unless explicitly told otherwise
 - Do not modify reusable workflow references without confirmation
 - If the snap name is not provided, ask for it before proceeding

@@ -12,19 +12,26 @@ Orchestrate the specialized inference-snap skills as a sequential chain of subag
 
 ## Stages (run sequentially — never in parallel)
 
-1. **Structure** — follow `.agents/skills/inference-snap-structure/SKILL.md`
-2. **GitHub workflows** — follow `.agents/skills/github-workflows/SKILL.md`
-3. **Static checks** — follow `.agents/skills/inference-snap-static-checks/SKILL.md`
-4. **Build & Test** — follow `.agents/skills/inference-snap-build-and-test/SKILL.md`
+1. **Structure** — load the `inference-snap-structure` skill
+2. **GitHub workflows** — load the `github-workflows` skill
+3. **Static checks** — load the `inference-snap-static-checks` skill
+4. **Build & Test** — load the `inference-snap-build-and-test` skill
 
 ## Pre-flight (before launching stage 1)
 
-Parse from the `README.md` of the template repository directory where the `workshop.yaml` resides, the inputs passed in the YAML frontmatter
-block at the top of the file (between the opening and closing `---` markers) and verify that they are all present and valid. The frontmatter exposes `snap-name`, `snap-title`, `model-card`, `http-port`, `webui-http-port`, and `engines`. If any are missing or invalid, ask the user to provide them before starting the chain.
+Use the target repository specified by the user, or the current workspace root
+if none was specified. Confirm the target before making changes. The toolkit
+may be installed outside this repository; do not assume its files are under
+the target workspace.
+
+Parse the YAML frontmatter at the top of the target repository's `README.md`
+for `snap-name`, `snap-title`, `model-card`, `http-port`, `webui-http-port`,
+and `engines`. If the file, frontmatter, or any required value is missing or
+invalid, ask the user to provide the missing inputs before starting the chain.
 
 Assume the following:
-- Target workspace path is where the `workshop.yaml` resides, it is the root directory of the inference snap repository
-- The target repository is the `origin remote` of the git repository in the target workspace path. You can verify this with `git remote -v` and parse the `origin` URL.
+- The target workspace path is the root directory of the inference snap repository.
+- If an `origin` remote exists, use it as the target repository. A newly initialized repository need not have an `origin`; report that a PR link cannot be provided until one is configured.
 
 Before starting the chain, make sure that all the previous inputs are available and valid, moreover make sure that there is a valid Makefile in the target workspace path.
 It is there to download the models. Subagents will need to use it.
@@ -39,16 +46,19 @@ Make sure that the engines list in the README is updated with the engines requir
 
 ## Orchestration rules
 
-- Prefer the `Agent`/`Task` tool with dedicated `subagent_type` values for each stage. Do NOT use `general-purpose`:
-  - Stage 1: `inference-snap-structure-stage` (agent file: `.agents/agents/inference-snap-structure-stage.md`)
-  - Stage 2: `inference-snap-github-workflows-stage` (agent file: `.agents/agents/inference-snap-github-workflows-stage.md`)
-  - Stage 3: `inference-snap-static-checks-stage` (agent file: `.agents/agents/inference-snap-static-checks-stage.md`)
-  - Stage 4: `inference-snap-build-and-test-stage` (agent file: `.agents/agents/inference-snap-build-and-test-stage.md`)
+- Use the harness's subagent mechanism with these registered agent names:
+  - Stage 1: `inference-snap-structure-stage`
+  - Stage 2: `inference-snap-github-workflows-stage`
+  - Stage 3: `inference-snap-static-checks-stage`
+  - Stage 4: `inference-snap-build-and-test-stage`
+- If the harness cannot discover or invoke a required agent or load its skill,
+  stop and report the missing capability; do not substitute a different agent
+  or assume toolkit files are in the target repository.
 - Launch stages one at a time. Wait for stage N to return (or complete inline) before launching stage N+1.
 - Each subagent prompt MUST be self-contained — the subagent has no view of this conversation. Always include:
   1. The user's original request (verbatim).
   2. The pre-flight inputs above.
-  3. The previous stage's full report (verbatim), or `N/A (first stage)`.
+  3. All preceding stage reports (verbatim), or `N/A (first stage)`.
 - The workflow, rules, and output contract are baked into the agent's system prompt; do not restate them in the user prompt.
 - After each stage returns, surface a one-line status to the user and check abort conditions before continuing.
 
@@ -66,19 +76,20 @@ Pre-flight inputs:
   model_id: {...}
   model_url: {HuggingFace resolve URL of the model artifact}
 
-Previous stage report:
-  {verbatim previous report, or "N/A (first stage)"}
+Previous stage reports:
+  {verbatim reports from all preceding stages, or "N/A (first stage)"}
 ```
 
 ## Abort conditions
 
 - Subagent returns without a `pipeline-report` block → STOP and ask the user how to proceed; do not fabricate the missing report.
+- A stage reports a blocker or failure → STOP and report it; do not launch the next stage.
 
 ## Final output to user
 
 - One-line status per stage (pass / blocked / failed).
 - Remaining risks and follow-ups aggregated across stages.
-- Link to open the PR in the target repository with a description to be used for the PR body.
+- If an origin is configured, a link to open a PR and a suggested PR body; otherwise explain that the remote must be configured first.
 
 ## Rules
 

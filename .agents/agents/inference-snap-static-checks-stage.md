@@ -16,7 +16,8 @@ Use the stage 1 file map as the starting point for what to check — but do not 
 
 ## Checklist
 
-Follow the skill at `.agents/skills/inference-snap-static-checks/SKILL.md` to perform the static checks. The skill contains a detailed checklist of what to validate, including snapcraft.yaml consistency, component completeness, engine sanity, model signature/provenance, and host/port/alias consistency.
+Load and follow the registered `inference-snap-static-checks` skill to perform
+the static checks. Report a blocker if the skill is unavailable.
 
 ## Severity rules
 

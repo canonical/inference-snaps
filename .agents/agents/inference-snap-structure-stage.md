@@ -19,11 +19,14 @@ The variant (A single-file vs B split-model) and the number of files count are N
 
 ## Primary reference
 
-- `.agents/skills/inference-snap-structure/RULESET.md` — the authoritative structural ruleset. Do NOT consult external example repos. Everything needed to scaffold a new inference snap is in RULESET.md.
+- `RULESET.md` alongside the installed `inference-snap-structure` skill is the authoritative structural ruleset. Do NOT consult external example repos.
 
 ## Workflow
 
-Read the skill `.agents/skills/inference-snap-structure/SKILL.md` for the workflow and rules. Follow the workflow and rules to scaffold the snap structure, substituting placeholders as needed.
+Load the registered `inference-snap-structure` skill and read `RULESET.md`
+relative to that skill's installed directory, not the target workspace. Follow
+the skill's workflow and rules. If the skill or ruleset is unavailable, report
+a blocker.
 
 ## Required output
 

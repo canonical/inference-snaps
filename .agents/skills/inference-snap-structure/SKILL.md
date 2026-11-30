@@ -11,7 +11,7 @@ Create the snap structure by reusing proven patterns from example repositories, 
 
 ## Primary Reference
 
-- `RULESET.md` (sibling file in this skill directory) — the authoritative structural ruleset extracted from the original example repos. Read it before scaffolding. It defines Variant A (single-file model) and Variant B (split model > 5 GB) and is self-contained — do NOT consult external example repos.
+- [RULESET.md](./RULESET.md) (sibling file in this skill's installed directory, not the target workspace) — the authoritative structural ruleset extracted from the original example repos. Read it before scaffolding. It defines Variant A (single-file model) and Variant B (split model > 5 GB) and is self-contained — do NOT consult external example repos.
 
 ## Inputs
 

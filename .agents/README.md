@@ -1,61 +1,51 @@
-# Inference Snap Agent Skills and Agents
+# Inference snap skills and agents
 
-This directory holds harness-agnostic **skills** (`skills/`) and **custom agents** (`agents/`) for scaffolding, validating, and testing inference snaps.
+This directory contains the inference snap skills and stage agents. Copy them
+into the separate snap repository where you want to use them; no user-level
+or system-wide installation is needed.
 
-## Layout
+## Set up a snap repository
 
-```text
-.agents/
-├── agents/
-│   ├── inference-snap-structure-stage.md
-│   ├── inference-snap-github-workflows-stage.md
-│   ├── inference-snap-static-checks-stage.md
-│   └── inference-snap-build-and-test-stage.md
-└── skills/
-    ├── inference-snap-pipeline/SKILL.md
-    ├── inference-snap-structure/SKILL.md (+ RULESET.md)
-    ├── github-workflows/SKILL.md
-    ├── inference-snap-static-checks/SKILL.md
-    └── inference-snap-build-and-test/SKILL.md
-```
+Use a checkout of this repository at a reviewed commit or release as the
+source. In your target snap repository, choose the project locations for your
+harness:
 
-## Using with your AI harness
-
-Skills in `.agents/skills/` follow the open Agent Skills specification and are discovered automatically by some harnesses, while custom agents require harness-specific directories or file extensions. Copy or symlink them according to your harness:
-
-| Harness | Skills | Agents |
+| Harness | Project skills | Project agents |
 | --- | --- | --- |
-| **OpenCode** | Auto-discovered from `.agents/skills/` (or copy to `.opencode/skills/` / `~/.config/opencode/skills/`) | Copy or symlink `.agents/agents/*.md` to `.opencode/agents/` (project) or `~/.config/opencode/agents/` (user) |
-| **Claude Code** | Copy or symlink `.agents/skills/<skill-name>` to `.claude/skills/<skill-name>` (project) or `~/.claude/skills/<skill-name>` (user) | Copy or symlink `.agents/agents/*.md` to `.claude/agents/` (project) or `~/.claude/agents/` (user) |
-| **GitHub Copilot** (VS Code & CLI) | Auto-discovered from `.agents/skills/` (or copy to `.github/skills/` / `~/.copilot/skills/`) | Copy `.agents/agents/<name>.md` to `.github/agents/<name>.agent.md` (project) or `~/.copilot/agents/<name>.agent.md` (user) — note the `.agent.md` extension |
+| OpenCode | `.opencode/skills/` | `.opencode/agents/*.md` |
+| Claude Code | `.claude/skills/` | `.claude/agents/*.md` |
+| GitHub Copilot | `.github/skills/` | `.github/agents/*.agent.md` |
 
-### Quick setup commands
+1. Copy each directory from [`skills/`](./skills/) into the chosen project
+   skills directory. Copy the complete directories, not just `SKILL.md`:
+   `inference-snap-structure` also needs its sibling `RULESET.md`.
+2. Copy the four Markdown files from [`agents/`](./agents/) into the chosen
+   project agents directory. For Copilot, rename each copied file from
+   `<name>.md` to `<name>.agent.md`.
+3. For OpenCode, add `mode: subagent` inside the YAML frontmatter of each
+   copied agent file so the pipeline can delegate to it.
+4. Open the target repository in the harness, or restart the harness there.
+   Check that the five skills and four agents are available.
 
-Run from the repository root (for project-level setup):
+See the [OpenCode skills](https://opencode.ai/docs/skills/) and
+[agents](https://opencode.ai/docs/agents/),
+[Claude Code skills](https://code.claude.com/docs/en/skills) and
+[subagents](https://code.claude.com/docs/en/sub-agents), and
+[Copilot skills](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
+and [agents](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference)
+documentation for details.
 
-#### OpenCode
+## Use in a new snap repository
 
-```bash
-mkdir -p .opencode/agents
-ln -s ../../.agents/agents/*.md .opencode/agents/
-```
+1. Prepare the target snap repository with a `Makefile` and a `README.md`
+   containing the required snap metadata. The
+   [agentic creation tutorial](../docs/tutorial/agentic-inference-snap-creation.md)
+   describes the expected template inputs.
+2. Copy the skills and agents into that repository as described above, and
+   open it in the harness or start the harness from its root.
+3. Invoke `inference-snap-pipeline` by name or ask the harness to run the
+   inference snap pipeline. Confirm the target and inputs at pre-flight.
 
-#### Claude Code
-
-```bash
-mkdir -p .claude/skills .claude/agents
-ln -s ../../.agents/skills/* .claude/skills/
-ln -s ../../.agents/agents/*.md .claude/agents/
-```
-
-#### GitHub Copilot
-
-Skills in `.agents/skills/` are already auto-discovered. To enable the custom stage agents:
-
-```bash
-mkdir -p .github/agents
-for f in .agents/agents/*.md; do
-  name=$(basename "$f" .md)
-  ln -s "../../$f" ".github/agents/${name}.agent.md"
-done
-```
+The pipeline loads the skills and delegates to the registered stage agents by
+name. If a harness cannot load skills or invoke those agents, the pipeline
+stops and reports the missing capability.
