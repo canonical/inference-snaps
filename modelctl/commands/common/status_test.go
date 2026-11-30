@@ -193,14 +193,14 @@ func TestStatusBetterEngineNotice(t *testing.T) {
 
 func TestStatusHardwareObservability(t *testing.T) {
 	tests := []struct {
-		name       string
-		observable bool
-		observeErr error
-		wantErr    string
+		name        string
+		observable  bool
+		observeErr  error
+		wantWarning string
 	}{
 		{name: "unavailable skips scoring"},
-		{name: "observability error", observeErr: errors.New("observe failed"), wantErr: "observe failed"},
-		{name: "scoring error", observable: true, wantErr: "scoring engines"},
+		{name: "observability error", observeErr: errors.New("observe failed"), wantWarning: "observe failed"},
+		{name: "scoring error", observable: true, wantWarning: "scoring engines"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -223,14 +223,46 @@ func TestStatusHardwareObservability(t *testing.T) {
 			if err := config.Set("http.host", "127.0.0.1", storage.UserConfig); err != nil {
 				t.Fatal(err)
 			}
+			stderr, err := os.CreateTemp(t.TempDir(), "stderr-*")
+			if err != nil {
+				t.Fatal(err)
+			}
+			originalStderr := os.Stderr
+			os.Stderr = stderr
+			t.Cleanup(func() {
+				os.Stderr = originalStderr
+				stderr.Close()
+			})
+
 			ctx := &Context{
 				EnginesDir: enginesDir, RuntimesDir: runtimesDir, ModelsDir: modelsDir,
 				Cache: cache, Config: config,
 				Snap: snap.MockWithHardwareObservability(tt.observable, tt.observeErr),
 			}
-			_, err := SnapStatus(ctx)
-			if tt.wantErr == "" && err != nil || tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
-				t.Fatalf("got error %v, want %q", err, tt.wantErr)
+			status, err := SnapStatus(ctx)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if status.Engine != "cpu" {
+				t.Errorf("engine = %q, want %q", status.Engine, "cpu")
+			}
+			if status.Model == nil || (*status.Model)["name"] != "my-model" {
+				t.Errorf("model = %v, want %q", status.Model, "my-model")
+			}
+			if len(status.Notices) != 0 {
+				t.Errorf("notices = %v, want empty", status.Notices)
+			}
+
+			warningOutput, err := os.ReadFile(stderr.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.wantWarning == "" {
+				if len(warningOutput) != 0 {
+					t.Errorf("stderr = %q, want empty", warningOutput)
+				}
+			} else if !strings.Contains(string(warningOutput), tt.wantWarning) {
+				t.Errorf("stderr = %q, want substring %q", warningOutput, tt.wantWarning)
 			}
 		})
 	}

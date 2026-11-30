@@ -20,58 +20,91 @@ type Status struct {
 func SnapStatus(ctx *Context) (*Status, error) {
 	var statusStr Status
 
+	if err := fillActiveEngine(ctx, &statusStr); err != nil {
+		return nil, err
+	}
+	if err := fillServiceStatuses(ctx, &statusStr); err != nil {
+		return nil, err
+	}
+	if err := fillEntrypoints(ctx, &statusStr); err != nil {
+		return nil, err
+	}
+	modelErr := fillModel(ctx, &statusStr)
+	if modelErr != nil && modelErr != ErrNoActiveModel {
+		return nil, modelErr
+	}
+	if err := findBetterEngines(ctx, &statusStr); err != nil {
+		fmt.Fprintf(os.Stderr, "Warning: unable to check for better engines: %v\n", err)
+	}
+
+	return &statusStr, modelErr
+}
+
+func fillActiveEngine(ctx *Context, status *Status) error {
 	activeEngineName, err := ctx.Cache.GetActiveEngine()
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", LookingUpActiveEngine, err)
+		return fmt.Errorf("%s: %w", LookingUpActiveEngine, err)
 	}
 	if activeEngineName == "" {
-		return nil, ErrNoActiveEngine
+		return ErrNoActiveEngine
 	}
-	statusStr.Engine = activeEngineName
+	status.Engine = activeEngineName
+	return nil
+}
 
+func fillServiceStatuses(ctx *Context, status *Status) error {
 	services, err := ctx.Snap.ServiceStatuses()
 	if err != nil {
-		return nil, fmt.Errorf("getting service statuses: %v", err)
+		return fmt.Errorf("getting service statuses: %v", err)
 	}
-	statusStr.Services = services
+	status.Services = services
+	return nil
+}
 
+func fillEntrypoints(ctx *Context, status *Status) error {
 	entrypoints, err := ServerEntrypoints(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting server entrypoints: %v", err)
+		return fmt.Errorf("getting server entrypoints: %v", err)
 	}
 	for name, entrypoint := range entrypoints {
 		entrypoint.Url, err = ReportedURL(entrypoint.Url)
 		if err != nil {
-			return nil, fmt.Errorf("formatting server entrypoint %q: %w", name, err)
+			return fmt.Errorf("formatting server entrypoint %q: %w", name, err)
 		}
 		entrypoints[name] = entrypoint
 	}
-	statusStr.Entrypoints = entrypoints
+	status.Entrypoints = entrypoints
+	return nil
+}
 
+func fillModel(ctx *Context, status *Status) error {
 	modelStatus, err := ModelStatus(ctx)
 	if err == ErrNoActiveModel {
 		// ErrNoActiveModel is also the normal state for engines that define no
 		// model, so only flag disk exhaustion when a model was actually expected.
-		engineManifest, mErr := engines.LoadManifest(ctx.EnginesDir, activeEngineName)
-		if mErr != nil {
-			return nil, fmt.Errorf("loading engine manifest: %w", mErr)
+		engineManifest, manifestErr := engines.LoadManifest(ctx.EnginesDir, status.Engine)
+		if manifestErr != nil {
+			return fmt.Errorf("loading engine manifest: %w", manifestErr)
 		}
 		if len(engineManifest.Model.Options) > 0 {
-			statusStr.Notices = append(statusStr.Notices, SuggestNoActiveModel(activeEngineName))
+			status.Notices = append(status.Notices, SuggestNoActiveModel(status.Engine))
 		}
-	} else if err != nil {
-		return nil, fmt.Errorf("getting model status: %v", err)
-	} else {
-		statusStr.Model = &modelStatus
+		return err
 	}
+	if err != nil {
+		return fmt.Errorf("getting model status: %v", err)
+	}
+	status.Model = &modelStatus
+	return nil
+}
 
-	modelErr := err
+func findBetterEngines(ctx *Context, status *Status) error {
 	observable, err := ctx.Snap.HardwareObservable()
 	if err != nil {
-		return nil, fmt.Errorf("checking hardware observability: %w", err)
+		return fmt.Errorf("checking hardware observability: %w", err)
 	}
 	if !observable {
-		return &statusStr, modelErr
+		return nil
 	}
 
 	scored, _, warnings, err := ScoreEngines(ctx)
@@ -81,13 +114,12 @@ func SnapStatus(ctx *Context) (*Status, error) {
 		}
 	}
 	if err != nil {
-		return nil, fmt.Errorf("scoring engines: %w", err)
+		return fmt.Errorf("scoring engines: %w", err)
 	}
-	if err := addBetterEngineNotice(&statusStr, scored); err != nil {
-		return nil, err
+	if err := addBetterEngineNotice(status, scored); err != nil {
+		return err
 	}
-
-	return &statusStr, modelErr
+	return nil
 }
 
 func addBetterEngineNotice(status *Status, scored []engines.ScoredManifest) error {
