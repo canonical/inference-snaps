@@ -231,7 +231,9 @@ func TestStatusHardwareObservability(t *testing.T) {
 			os.Stderr = stderr
 			t.Cleanup(func() {
 				os.Stderr = originalStderr
-				stderr.Close()
+				if err := stderr.Close(); err != nil {
+					t.Errorf("closing stderr: %v", err)
+				}
 			})
 
 			ctx := &Context{
