@@ -124,6 +124,66 @@ func TestCheckComputeCapability(t *testing.T) {
 	}
 }
 
+func TestCheckDriver(t *testing.T) {
+	tests := []struct {
+		name       string
+		constraint string
+		vendor     uint16
+		properties map[string]any
+		wantError  string
+	}{
+		{"minimum equal with leading zero", ">=580.95.5", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, ""},
+		{"minimum newer", ">=580.95.5", 0x10de, map[string]any{"nvidia-driver-version": "580.95.06"}, ""},
+		{"minimum older", ">=580.95.5", 0x10de, map[string]any{"nvidia-driver-version": "580.95.04"}, "does not satisfy"},
+		{"maximum equal", "<=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, ""},
+		{"maximum newer", "<=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "581.0.0"}, "does not satisfy"},
+		{"exact equal", "=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.5"}, ""},
+		{"exact different", "=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.6"}, "does not satisfy"},
+		{"range", ">=580.95.05, <590.0.0", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, ""},
+		{"range upper boundary", ">=580.95.05, <590.0.0", 0x10de, map[string]any{"nvidia-driver-version": "590.0.0"}, "does not satisfy"},
+		{"missing", ">=580.0", 0x10de, nil, "not reported"},
+		{"nil value", ">=580.0", 0x10de, map[string]any{"nvidia-driver-version": nil}, "invalid NVIDIA driver version type"},
+		{"wrong type", ">=580.0", 0x10de, map[string]any{"nvidia-driver-version": 580}, "invalid NVIDIA driver version type"},
+		{"malformed version", ">=580.0", 0x10de, map[string]any{"nvidia-driver-version": "invalid"}, "parsing NVIDIA driver version"},
+		{"malformed constraint", ">=invalid", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "parsing constraint"},
+		{"unsupported Intel vendor", ">=580.0", 0x8086, map[string]any{"nvidia-driver-version": "580.95.05"}, "not supported for vendor 0x8086"},
+		{"unsupported AMD vendor", ">=580.0", 0x1002, map[string]any{"nvidia-driver-version": "580.95.05"}, "not supported for vendor 0x1002"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := checkDriver(tt.constraint, pci.Device{VendorId: tt.vendor, AdditionalProperties: tt.properties})
+			if tt.wantError == "" && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tt.wantError != "" && (err == nil || !strings.Contains(err.Error(), tt.wantError)) {
+				t.Fatalf("got error %v, want %q", err, tt.wantError)
+			}
+		})
+	}
+}
+
+func TestDriverVersionCompatibilityAndScore(t *testing.T) {
+	host := pci.Device{DeviceClass: 0x0300, VendorId: 0x10de}
+	device := engines.Device{Type: "gpu"}
+	baseScore, issues := scorePciDevice(device, host)
+	if baseScore == 0 || len(issues) != 0 {
+		t.Fatalf("unconstrained GPU should match: score %d, issues %v", baseScore, issues)
+	}
+
+	required := ">=580.0"
+	device.DriverVersion = &required
+	score, issues := scorePciDevice(device, host)
+	if score != 0 || len(issues) == 0 || !strings.Contains(issues[0], "not reported") {
+		t.Fatalf("missing driver must be reported: score %d, issues %v", score, issues)
+	}
+
+	host.AdditionalProperties = map[string]any{"nvidia-driver-version": "580.95.05"}
+	score, issues = scorePciDevice(device, host)
+	if score != baseScore || len(issues) != 0 {
+		t.Fatalf("matching driver should preserve score %d: score %d, issues %v", baseScore, score, issues)
+	}
+}
+
 func TestCheckNpuDriver(t *testing.T) {
 	npuVendorId := utils.HexInt(0x8086)
 	npuDeviceId := utils.HexInt(0x643e)

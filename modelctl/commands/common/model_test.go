@@ -586,6 +586,7 @@ func TestGetTopGpuVram(t *testing.T) {
 			VRam:     &vram,
 		},
 	}
+
 	vramInt, _ := strconv.Atoi(vram)
 	topVram, isUnified, err := getTopGpuVram(m, devices)
 	if err != nil {
@@ -604,5 +605,28 @@ func TestGetTopGpuVram(t *testing.T) {
 	}
 	if topVram != 0 {
 		t.Errorf("got top VRAM %d, want %d", topVram, 0)
+	}
+}
+
+func TestGetTopGpuVramDriverVersion(t *testing.T) {
+	constraint := ">=580.0"
+	devices := []engines.Device{{Type: "gpu", DriverVersion: &constraint}}
+	m := &machine.Machine{PCIDevices: []pci.Device{
+		{Slot: "old", BusNumber: 2, DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{
+			"vram": uint64(16_000_000_000), "nvidia-driver-version": "570.0",
+		}},
+		{Slot: "new", BusNumber: 1, DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{
+			"vram": uint64(8_000_000_000), "nvidia-driver-version": "580.95.05",
+		}},
+	}}
+	vram, _, err := getTopGpuVram(m, devices)
+	if err != nil || vram != 8_000_000_000 {
+		t.Fatalf("got vram %d, error %v; want compatible GPU's vram", vram, err)
+	}
+
+	m.PCIDevices[1].AdditionalProperties["nvidia-driver-version"] = "570.0"
+	_, _, err = getTopGpuVram(m, devices)
+	if !errors.Is(err, ErrNoSuitableGpuDevice) {
+		t.Fatalf("got error %v, want ErrNoSuitableGpuDevice", err)
 	}
 }
