@@ -63,7 +63,7 @@ download-models:
 		--local-dir model-weights/model-q4-k-xl-gguf/
 ```
 
-This sets up the Hugging Face CLI in a local virtual environment and downloads the model file into the `model-weights/` directory, where the pipeline expects the files that become part of the snap.
+This runs the Hugging Face CLI through `pipx`, set up by the existing `install-deps` target, and downloads the model file into the `model-weights/` directory, where the pipeline expects the files that become part of the snap.
 
 ### README
 
