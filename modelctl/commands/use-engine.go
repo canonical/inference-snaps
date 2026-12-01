@@ -395,7 +395,7 @@ func (cmd *useEngineCommand) fixActiveEngineWithScores(activeEngineName string, 
 
 	compatible := func(name string) bool {
 		return slices.ContainsFunc(scoredEngines, func(engine engines.ScoredManifest) bool {
-			return engine.Name == name && engine.Score > 0
+			return engine.Name == name && engine.CompatibilityReport.EngineCompatible()
 		})
 	}
 	if engineManifest == nil || (observable && !compatible(activeEngineName)) {
