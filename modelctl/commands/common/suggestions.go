@@ -112,7 +112,7 @@ func SuggestNoActiveModel(activeEngine string) string {
 }
 
 func SuggestBetterEngine(engine string) string {
-	return fmt.Sprintf("The currently active engine is not the best fit for your machine. Try %s.", engine)
+	return fmt.Sprintf("The active engine is not the best fit for your machine. Try %s.", engine)
 }
 
 func SuggestNoCompatibleModel(newEngine string) string {

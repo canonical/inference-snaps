@@ -65,7 +65,7 @@ func TestSuggestListModels(t *testing.T) {
 }
 
 func TestSuggestBetterEngine(t *testing.T) {
-	want := "The currently active engine is not the best fit for your machine. Try nvidia-gpu."
+	want := "The active engine is not the best fit for your machine. Try nvidia-gpu."
 	if got := SuggestBetterEngine("nvidia-gpu"); got != want {
 		t.Errorf("SuggestBetterEngine() = %q, want %q", got, want)
 	}
