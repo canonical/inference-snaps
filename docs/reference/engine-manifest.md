@@ -96,7 +96,7 @@ field is  mandatory. The remaining fields are architecture specific.
 of MAJOR.MINOR version strings prefixed with a comparison operator (==, \<=, \>=, \>, \<[^1]).
 MAJOR and MINOR must both be integers.
 * `driver-version` - The device must report a driver version satisfying
-the constraint. Use `=` for an exact version, and `<`, `<=`, `>` or `>=` for
+the constraint. Use `=` for an exact version, and `<`, `<=`, `>` or `>=` for comparison.
 Only NVIDIA GPUs are currently supported.
 * `microarchitecture` - applicable to AMD (vendor-id `0x1002`) only. The supported AMD GPU `microarchitecture`, e.g., `gfx1030`
 
