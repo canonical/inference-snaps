@@ -8,6 +8,7 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/models"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 )
 
 func TestModelUnsupportedFormatResultsInError(t *testing.T) {
@@ -71,7 +72,7 @@ func Example_modelCommand_printModelDetailsYaml() {
 		RuntimesDir: "../test_data/runtimes",
 		Cache:       cache,
 	}
-	machine, err := machineFixture("i7-1165G7")
+	machine, err := testfixtures.Machine("i7-1165G7")
 	if err != nil {
 		panic(fmt.Sprintf("could not create machine fixture: %v", err))
 	}
@@ -142,7 +143,7 @@ func Example_modelCommand_printModelDetailsJson() {
 		EnginesDir: "../test_data/engines",
 		Cache:      cache,
 	}
-	machine, err := machineFixture("i7-1165G7")
+	machine, err := testfixtures.Machine("i7-1165G7")
 	if err != nil {
 		panic(fmt.Sprintf("could not create machine fixture: %v", err))
 	}

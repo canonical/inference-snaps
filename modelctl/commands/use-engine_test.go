@@ -12,6 +12,7 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/snap"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 )
 
 // setupSnapComponents creates a temporary directory, populates it with a
@@ -93,7 +94,7 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 		},
 	}
 
-	machine, err := machineFixture("dummy-machine")
+	machine, err := testfixtures.Machine("dummy-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -153,7 +154,7 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 		},
 	}
 
-	machine, err := machineFixture("dummy-machine")
+	machine, err := testfixtures.Machine("dummy-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -208,7 +209,7 @@ func ExampleUseEngine_autoSelectEngine() {
 		}
 		allEngines = append(allEngines, *e)
 	}
-	machine, err := machineFixture("low-disk-available-machine")
+	machine, err := testfixtures.Machine("low-disk-available-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -282,7 +283,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 		}
 		allEngines = append(allEngines, *e)
 	}
-	machine, err := machineFixture("no-disk-available-machine")
+	machine, err := testfixtures.Machine("no-disk-available-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -352,7 +353,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 	}
 	defer os.Unsetenv("SNAP_COMPONENTS")
 	cmd.Verbose = true
-	machine, err := machineFixture("no-disk-available-machine")
+	machine, err := testfixtures.Machine("no-disk-available-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -561,7 +562,7 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 func TestSwitchEngineWithMachine_lowDisk(t *testing.T) {
 	setupSnapComponents(t)
 	cmd := newUseEngineCmd()
-	machine, err := machineFixture("low-disk-available-machine")
+	machine, err := testfixtures.Machine("low-disk-available-machine")
 	if err != nil {
 		t.Fatalf("unexpected error getting machine info fixture: %v", err)
 	}
@@ -581,7 +582,7 @@ func TestSwitchEngineWithMachine_lowDisk(t *testing.T) {
 func TestSwitchEngineWithMachineInfo_noDiskNoModel(t *testing.T) {
 	setupSnapComponents(t)
 	cmd := newUseEngineCmd()
-	machine, err := machineFixture("no-disk-available-machine")
+	machine, err := testfixtures.Machine("no-disk-available-machine")
 	if err != nil {
 		t.Fatalf("unexpected error getting machine info fixture: %v", err)
 	}
@@ -687,11 +688,15 @@ func TestFixActiveEngineWithScores(t *testing.T) {
 		observable   bool
 		architecture string
 		engines      []string
+		zeroScore    string
 		wantEngine   string
 		wantErr      string
 	}{
 		{name: "compatible engine retained", active: "intel-gpu", fallback: "cpu", observable: true, wantEngine: "intel-gpu"},
+		{name: "lower-scoring compatible engine retained", active: "cpu", fallback: "intel-gpu", observable: true, wantEngine: "cpu"},
+		{name: "zero-score compatible engine retained", active: "cpu", fallback: "intel-gpu", observable: true, zeroScore: "cpu", wantEngine: "cpu"},
 		{name: "incompatible engine uses fallback", active: "amd-gpu", fallback: "cpu", observable: true, wantEngine: "cpu"},
+		{name: "zero-score compatible fallback accepted", active: "amd-gpu", fallback: "cpu", observable: true, zeroScore: "cpu", wantEngine: "cpu"},
 		{name: "removed engine uses fallback", active: "missing-engine", fallback: "cpu", observable: true, wantEngine: "cpu"},
 		{name: "incompatible fallback", active: "amd-gpu", fallback: "cpu", observable: true, architecture: "riscv64", wantEngine: "amd-gpu", wantErr: `fallback engine "cpu" is unavailable or incompatible`},
 		{name: "missing fallback", active: "amd-gpu", fallback: "cpu", observable: true, engines: []string{"amd-gpu"}, wantEngine: "amd-gpu", wantErr: `fallback engine "cpu" is unavailable or incompatible`},
@@ -716,7 +721,7 @@ func TestFixActiveEngineWithScores(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			machineInfo, err := machineFixture("i7-1165G7")
+			machineInfo, err := testfixtures.Machine("i7-1165G7")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -737,6 +742,18 @@ func TestFixActiveEngineWithScores(t *testing.T) {
 			scored, err := selector.ScoreEngines(machineInfo, enginesToScore)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if tt.zeroScore != "" {
+				for i := range scored {
+					if scored[i].Name == tt.zeroScore {
+						scored[i].Score = 0
+						scored[i].CompatibilityReport = engines.CompatibilityReport{
+							CompatibleMemory:  true,
+							CompatibleDisk:    true,
+							CompatibleDevices: true,
+						}
+					}
+				}
 			}
 			machineForFix := machineInfo
 			if !tt.observable {
@@ -995,7 +1012,7 @@ func TestSwitchToPreinstalledEngineAndModel(t *testing.T) {
 			}
 
 			cmd := newUseEngineCmd()
-			machine, err := machineFixture("dummy-machine")
+			machine, err := testfixtures.Machine("dummy-machine")
 			if err != nil {
 				t.Fatalf("loading machine fixture: %v", err)
 			}
