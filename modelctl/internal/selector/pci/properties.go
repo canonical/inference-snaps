@@ -49,35 +49,6 @@ func checkProperties(manifestDevice engines.Device, hostPciDevice pci.Device) (i
 	return extraScore, nil
 }
 
-func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) error {
-	switch hostPciDevice.VendorId {
-	case constants.PciVendorNvidia:
-		constraint, err := semver.NewConstraint(constraintRequired)
-		if err != nil {
-			return fmt.Errorf("parsing constraint %q: %w", constraintRequired, err)
-		}
-
-		driver, ok := hostPciDevice.AdditionalProperties["nvidia-driver-version"]
-		if !ok {
-			return fmt.Errorf("NVIDIA driver version not reported")
-		}
-		driverString, ok := driver.(string)
-		if !ok {
-			return fmt.Errorf("invalid NVIDIA driver version type: %T", driver)
-		}
-		version, err := semver.NewVersion(driverString)
-		if err != nil {
-			return fmt.Errorf("parsing NVIDIA driver version %q: %w", driverString, err)
-		}
-		if !constraint.Check(version) {
-			return fmt.Errorf("NVIDIA driver version %s does not satisfy %s", driverString, constraintRequired)
-		}
-		return nil
-	default:
-		return fmt.Errorf("driver-version is not supported for vendor 0x%04x", hostPciDevice.VendorId)
-	}
-}
-
 func checkVram(manifestDevice engines.Device, hostPciDevice pci.Device) error {
 	vramRequired, err := utils.StringToBytes(*manifestDevice.VRam)
 	if err != nil {
@@ -136,4 +107,33 @@ func checkComputeCapability(constraintRequired string, hostPciDevice pci.Device)
 
 	// Hardware Info does not list a compute capability
 	return fmt.Errorf("compute-capability not reported")
+}
+
+func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) error {
+	switch hostPciDevice.VendorId {
+	case constants.PciVendorNvidia:
+		constraint, err := semver.NewConstraint(constraintRequired)
+		if err != nil {
+			return fmt.Errorf("parsing constraint %q: %w", constraintRequired, err)
+		}
+
+		driver, ok := hostPciDevice.AdditionalProperties["nvidia-driver-version"]
+		if !ok {
+			return fmt.Errorf("NVIDIA driver version not reported")
+		}
+		driverString, ok := driver.(string)
+		if !ok {
+			return fmt.Errorf("invalid NVIDIA driver version type: %T", driver)
+		}
+		version, err := semver.NewVersion(driverString)
+		if err != nil {
+			return fmt.Errorf("parsing NVIDIA driver version %q: %w", driverString, err)
+		}
+		if !constraint.Check(version) {
+			return fmt.Errorf("NVIDIA driver version %s does not satisfy %s", driverString, constraintRequired)
+		}
+		return nil
+	default:
+		return fmt.Errorf("driver-version is not supported for vendor 0x%04x", hostPciDevice.VendorId)
+	}
 }
