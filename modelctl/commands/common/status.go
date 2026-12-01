@@ -18,93 +18,99 @@ type Status struct {
 }
 
 func SnapStatus(ctx *Context) (*Status, error) {
-	var statusStr Status
-
-	if err := fillActiveEngine(ctx, &statusStr); err != nil {
+	activeEngine, err := getActiveEngine(ctx)
+	if err != nil {
 		return nil, err
 	}
-	if err := fillServiceStatuses(ctx, &statusStr); err != nil {
+	services, err := getServiceStatuses(ctx)
+	if err != nil {
 		return nil, err
 	}
-	if err := fillEntrypoints(ctx, &statusStr); err != nil {
+	entrypoints, err := getEntrypoints(ctx)
+	if err != nil {
 		return nil, err
 	}
-	modelErr := fillModel(ctx, &statusStr)
+	model, notices, modelErr := getModelStatus(ctx, activeEngine)
 	if modelErr != nil && modelErr != ErrNoActiveModel {
 		return nil, modelErr
 	}
-	if err := findBetterEngines(ctx, &statusStr); err != nil {
+	engineNotices, err := findBetterEngines(ctx, activeEngine)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: unable to check for better engines: %v\n", err)
+	} else {
+		notices = append(notices, engineNotices...)
 	}
 
-	return &statusStr, modelErr
+	return &Status{
+		Engine:      activeEngine,
+		Services:    services,
+		Entrypoints: entrypoints,
+		Model:       model,
+		Notices:     notices,
+	}, modelErr
 }
 
-func fillActiveEngine(ctx *Context, status *Status) error {
+func getActiveEngine(ctx *Context) (string, error) {
 	activeEngineName, err := ctx.Cache.GetActiveEngine()
 	if err != nil {
-		return fmt.Errorf("%s: %w", LookingUpActiveEngine, err)
+		return "", fmt.Errorf("%s: %w", LookingUpActiveEngine, err)
 	}
 	if activeEngineName == "" {
-		return ErrNoActiveEngine
+		return "", ErrNoActiveEngine
 	}
-	status.Engine = activeEngineName
-	return nil
+	return activeEngineName, nil
 }
 
-func fillServiceStatuses(ctx *Context, status *Status) error {
+func getServiceStatuses(ctx *Context) (map[string]string, error) {
 	services, err := ctx.Snap.ServiceStatuses()
 	if err != nil {
-		return fmt.Errorf("getting service statuses: %v", err)
+		return nil, fmt.Errorf("getting service statuses: %v", err)
 	}
-	status.Services = services
-	return nil
+	return services, nil
 }
 
-func fillEntrypoints(ctx *Context, status *Status) error {
+func getEntrypoints(ctx *Context) (Entrypoints, error) {
 	entrypoints, err := ServerEntrypoints(ctx)
 	if err != nil {
-		return fmt.Errorf("getting server entrypoints: %v", err)
+		return nil, fmt.Errorf("getting server entrypoints: %v", err)
 	}
 	for name, entrypoint := range entrypoints {
 		entrypoint.Url, err = ReportedURL(entrypoint.Url)
 		if err != nil {
-			return fmt.Errorf("formatting server entrypoint %q: %w", name, err)
+			return nil, fmt.Errorf("formatting server entrypoint %q: %w", name, err)
 		}
 		entrypoints[name] = entrypoint
 	}
-	status.Entrypoints = entrypoints
-	return nil
+	return entrypoints, nil
 }
 
-func fillModel(ctx *Context, status *Status) error {
+func getModelStatus(ctx *Context, activeEngine string) (*map[string]string, []string, error) {
 	modelStatus, err := ModelStatus(ctx)
 	if err == ErrNoActiveModel {
 		// ErrNoActiveModel is also the normal state for engines that define no
 		// model, so only flag disk exhaustion when a model was actually expected.
-		engineManifest, manifestErr := engines.LoadManifest(ctx.EnginesDir, status.Engine)
+		engineManifest, manifestErr := engines.LoadManifest(ctx.EnginesDir, activeEngine)
 		if manifestErr != nil {
-			return fmt.Errorf("loading engine manifest: %w", manifestErr)
+			return nil, nil, fmt.Errorf("loading engine manifest: %w", manifestErr)
 		}
 		if len(engineManifest.Model.Options) > 0 {
-			status.Notices = append(status.Notices, SuggestNoActiveModel(status.Engine))
+			return nil, []string{SuggestNoActiveModel(activeEngine)}, err
 		}
-		return err
+		return nil, nil, err
 	}
 	if err != nil {
-		return fmt.Errorf("getting model status: %v", err)
+		return nil, nil, fmt.Errorf("getting model status: %v", err)
 	}
-	status.Model = &modelStatus
-	return nil
+	return &modelStatus, nil, nil
 }
 
-func findBetterEngines(ctx *Context, status *Status) error {
+func findBetterEngines(ctx *Context, activeEngine string) ([]string, error) {
 	observable, err := ctx.Snap.HardwareObservable()
 	if err != nil {
-		return fmt.Errorf("checking hardware observability: %w", err)
+		return nil, fmt.Errorf("checking hardware observability: %w", err)
 	}
 	if !observable {
-		return nil
+		return nil, nil
 	}
 
 	scored, _, warnings, err := ScoreEngines(ctx)
@@ -114,35 +120,39 @@ func findBetterEngines(ctx *Context, status *Status) error {
 		}
 	}
 	if err != nil {
-		return fmt.Errorf("scoring engines: %w", err)
+		return nil, fmt.Errorf("scoring engines: %w", err)
 	}
-	if err := addBetterEngineNotice(status, scored); err != nil {
-		return err
+	notice, err := betterEngineNotice(activeEngine, scored)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	if notice == "" {
+		return nil, nil
+	}
+	return []string{notice}, nil
 }
 
-func addBetterEngineNotice(status *Status, scored []engines.ScoredManifest) error {
+func betterEngineNotice(activeEngine string, scored []engines.ScoredManifest) (string, error) {
 	var active *engines.ScoredManifest
 	for i := range scored {
-		if scored[i].Name == status.Engine {
+		if scored[i].Name == activeEngine {
 			active = &scored[i]
 			break
 		}
 	}
 	if active == nil {
-		return fmt.Errorf("active engine %q not found among scored engines", status.Engine)
+		return "", fmt.Errorf("active engine %q not found among scored engines", activeEngine)
 	}
 
 	best, err := selector.TopEngine(scored)
 	if errors.Is(err, selector.ErrorNoCompatibleEngine) {
-		return nil
+		return "", nil
 	}
 	if err != nil {
-		return fmt.Errorf("selecting best engine: %w", err)
+		return "", fmt.Errorf("selecting best engine: %w", err)
 	}
 	if best.Score > active.Score {
-		status.Notices = append(status.Notices, SuggestBetterEngine(best.Name))
+		return SuggestBetterEngine(best.Name), nil
 	}
-	return nil
+	return "", nil
 }

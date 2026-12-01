@@ -144,8 +144,7 @@ func TestStatusBetterEngineNotice(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			status := &Status{Engine: tt.active, Notices: []string{"existing notice"}}
-			err = addBetterEngineNotice(status, scored)
+			notice, err := betterEngineNotice(tt.active, scored)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("got error %v, want %q", err, tt.wantErr)
@@ -157,11 +156,16 @@ func TestStatusBetterEngineNotice(t *testing.T) {
 			}
 			want := []string{"existing notice"}
 			if tt.wantEngine != "" {
-				want = append(want, fmt.Sprintf("The currently active engine is not the best fit for your machine. Try %s.", tt.wantEngine))
+				want = append(want, fmt.Sprintf("The active engine is not the best fit for your machine. Try %s.", tt.wantEngine))
 			}
-			if !reflect.DeepEqual(status.Notices, want) {
-				t.Fatalf("notices = %v, want %v", status.Notices, want)
+			notices := []string{"existing notice"}
+			if notice != "" {
+				notices = append(notices, notice)
 			}
+			if !reflect.DeepEqual(notices, want) {
+				t.Fatalf("notices = %v, want %v", notices, want)
+			}
+			status := &Status{Engine: tt.active, Notices: notices}
 			for _, format := range []string{"json", "yaml"} {
 				var data []byte
 				if format == "json" {
@@ -293,8 +297,12 @@ func exampleStatusWithBetterEngine() (*Status, error) {
 		Services: map[string]string{"server": "active"},
 		Model:    &model,
 	}
-	if err := addBetterEngineNotice(status, scored); err != nil {
+	notice, err := betterEngineNotice(status.Engine, scored)
+	if err != nil {
 		return nil, err
+	}
+	if notice != "" {
+		status.Notices = append(status.Notices, notice)
 	}
 	return status, nil
 }
@@ -336,7 +344,7 @@ func ExampleStatus_yamlBetterEngine() {
 	// model:
 	//     name: 26b-q4-k-m-gguf
 	// notices:
-	//     - The currently active engine is not the best fit for your machine. Try intel-gpu.
+	//     - The active engine is not the best fit for your machine. Try intel-gpu.
 }
 
 func ExampleStatus_jsonBetterEngine() {
@@ -361,7 +369,7 @@ func ExampleStatus_jsonBetterEngine() {
 	//     "name": "26b-q4-k-m-gguf"
 	//   },
 	//   "notices": [
-	//     "The currently active engine is not the best fit for your machine. Try intel-gpu."
+	//     "The active engine is not the best fit for your machine. Try intel-gpu."
 	//   ]
 	// }
 }
