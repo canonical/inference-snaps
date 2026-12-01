@@ -93,7 +93,7 @@ field is  mandatory. The remaining fields are architecture specific.
 * `bus` - the bus or protocol used by the device (supported values: `pci`, default: `pci`)
 * `vram` - minimum required Video RAM
 * `compute-capability` - applicable to NVIDIA (vendor-id `0x10de`) only. A list
-of MAJOR.MINOR version strings prefixed with a comparison operator (==, \<=, \>=, \>, \<[^1]).
+of MAJOR.MINOR version strings prefixed with a comparison operator (=, \<=, \>=, \>, \<[^1]).
 MAJOR and MINOR must both be integers.
 * `driver-version` - The device must report a driver version satisfying
 the constraint. Use `=` for an exact version, and `<`, `<=`, `>` or `>=` for comparison.
