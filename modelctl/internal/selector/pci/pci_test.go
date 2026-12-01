@@ -124,7 +124,7 @@ func TestCheckComputeCapability(t *testing.T) {
 	}
 }
 
-func TestCheckDriver(t *testing.T) {
+func TestCheckDriverVersion(t *testing.T) {
 	tests := []struct {
 		name       string
 		constraint string
@@ -151,7 +151,7 @@ func TestCheckDriver(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := checkDriver(tt.constraint, pci.Device{VendorId: tt.vendor, AdditionalProperties: tt.properties})
+			err := checkDriverVersion(tt.constraint, pci.Device{VendorId: tt.vendor, AdditionalProperties: tt.properties})
 			if tt.wantError == "" && err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
