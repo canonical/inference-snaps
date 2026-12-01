@@ -121,12 +121,12 @@ func TestDeviceGpu(t *testing.T) {
 	})
 
 	t.Run("GPU valid driver-version", func(t *testing.T) {
-		vendorId := utils.HexInt(constants.PciVendorNvidia)
+		vendorID := utils.HexInt(constants.PciVendorNvidia)
 		driverVersion := ">=550.0, <580.0"
 		device := Device{
 			Type:          "gpu",
 			Bus:           "pci",
-			VendorId:      &vendorId,
+			VendorId:      &vendorID,
 			DriverVersion: &driverVersion,
 		}
 
@@ -137,12 +137,12 @@ func TestDeviceGpu(t *testing.T) {
 	})
 
 	t.Run("GPU driver-version with unsupported vendor", func(t *testing.T) {
-		vendorId := utils.HexInt(constants.PciVendorAmd)
+		vendorID := utils.HexInt(constants.PciVendorAmd)
 		driverVersion := ">=550.0"
 		device := Device{
 			Type:          "gpu",
 			Bus:           "pci",
-			VendorId:      &vendorId,
+			VendorId:      &vendorID,
 			DriverVersion: &driverVersion,
 		}
 
