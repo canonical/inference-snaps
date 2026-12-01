@@ -41,7 +41,7 @@ func checkProperties(manifestDevice engines.Device, hostPciDevice pci.Device) (i
 	}
 
 	if manifestDevice.DriverVersion != nil {
-		if err := checkDriver(*manifestDevice.DriverVersion, hostPciDevice); err != nil {
+		if err := checkDriverVersion(*manifestDevice.DriverVersion, hostPciDevice); err != nil {
 			return 0, fmt.Errorf("checking driver-version: %w", err)
 		}
 	}
@@ -49,7 +49,7 @@ func checkProperties(manifestDevice engines.Device, hostPciDevice pci.Device) (i
 	return extraScore, nil
 }
 
-func checkDriver(constraintRequired string, hostPciDevice pci.Device) error {
+func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) error {
 	switch hostPciDevice.VendorId {
 	case constants.PciVendorNvidia:
 		constraint, err := semver.NewConstraint(constraintRequired)

@@ -73,18 +73,16 @@ func (device Device) validateGpu() error {
 	}
 
 	if device.DriverVersion != nil {
-		// Without a vendor, only the currently supported NVIDIA constraint syntax is valid.
-		vendor := constants.PciVendorNvidia
-		if device.VendorId != nil {
-			vendor = int(*device.VendorId)
+		if device.VendorId == nil {
+			return fmt.Errorf("driver-version: missing vendor ID")
 		}
-		switch vendor {
+		switch *device.VendorId {
 		case constants.PciVendorNvidia:
 			if _, err := semver.NewConstraint(*device.DriverVersion); err != nil {
 				return fmt.Errorf("driver-version: invalid constraint %q: %w", *device.DriverVersion, err)
 			}
 		default:
-			return fmt.Errorf("driver-version: unsupported vendor: 0x%04x", vendor)
+			return fmt.Errorf("driver-version: unsupported vendor: 0x%04x", *device.VendorId)
 		}
 	}
 

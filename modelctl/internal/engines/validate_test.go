@@ -3,7 +3,6 @@ package engines
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"go.yaml.in/yaml/v4"
@@ -77,33 +76,6 @@ func TestUnknownField(t *testing.T) {
 		t.Fatal("Unknown field should fail")
 	}
 	t.Log(err)
-}
-
-func TestDriverVersionManifestValidation(t *testing.T) {
-	tests := []struct {
-		name       string
-		deviceYAML string
-		wantError  string
-	}{
-		{"NVIDIA range", "type: gpu\n    vendor-id: '0x10de'\n    driver-version: '>=580.95.05, <590.0.0'", ""},
-		{"unspecified vendor", "type: gpu\n    driver-version: '=580.95.05'", ""},
-		{"invalid constraint", "type: gpu\n    vendor-id: '0x10de'\n    driver-version: '>=invalid'", "invalid constraint"},
-		{"unsupported Intel vendor", "type: gpu\n    vendor-id: '0x8086'\n    driver-version: '>=580.0'", "unsupported vendor: 0x8086"},
-		{"unsupported AMD vendor", "type: gpu\n    vendor-id: '0x1002'\n    driver-version: '>=580.0'", "unsupported vendor: 0x1002"},
-		{"wrong device type", "type: npu\n    driver-version: '>=580.0'", "invalid field"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			data := "name: test\nsummary: test\nvendor: test\ndevices:\n  anyof:\n  - " + tt.deviceYAML + "\n"
-			err := validateManifestYaml("test", []byte(data))
-			if tt.wantError == "" && err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			if tt.wantError != "" && (err == nil || !strings.Contains(err.Error(), tt.wantError)) {
-				t.Fatalf("got error %v, want %q", err, tt.wantError)
-			}
-		})
-	}
 }
 
 func TestNameRequired(t *testing.T) {

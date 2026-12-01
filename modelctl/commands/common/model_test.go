@@ -586,7 +586,6 @@ func TestGetTopGpuVram(t *testing.T) {
 			VRam:     &vram,
 		},
 	}
-
 	vramInt, _ := strconv.Atoi(vram)
 	topVram, isUnified, err := getTopGpuVram(m, devices)
 	if err != nil {

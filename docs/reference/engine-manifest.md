@@ -95,12 +95,9 @@ field is  mandatory. The remaining fields are architecture specific.
 * `compute-capability` - applicable to NVIDIA (vendor-id `0x10de`) only. A list
 of MAJOR.MINOR version strings prefixed with a comparison operator (==, \<=, \>=, \>, \<[^1]).
 MAJOR and MINOR must both be integers.
-* `driver-version` - NVIDIA GPU driver version constraint, e.g.,
-`">=550.54.14, <560.0.0"`. The device must report a driver version satisfying
+* `driver-version` - The device must report a driver version satisfying
 the constraint. Use `=` for an exact version, and `<`, `<=`, `>` or `>=` for
-boundaries. Only NVIDIA GPUs are supported; `vendor-id`, if set, must be
-`0x10de`. Missing or invalid reported versions make the device incompatible.
-Older versions of modelctl may ignore this field and select incompatible engines.
+Only NVIDIA GPUs are currently supported.
 * `microarchitecture` - applicable to AMD (vendor-id `0x1002`) only. The supported AMD GPU `microarchitecture`, e.g., `gfx1030`
 
 When bus is set to PCI, this object inherits all {ref}`PCI peripheral <pci-peripherals>` fields.

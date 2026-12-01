@@ -1,6 +1,7 @@
 package engines
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/constants"
@@ -115,6 +116,60 @@ func TestDeviceGpu(t *testing.T) {
 		err := device.validate()
 		if err == nil {
 			t.Fatal("GPU compute-capability constraint should be invalid")
+		}
+		t.Log(err)
+	})
+
+	t.Run("GPU valid driver-version", func(t *testing.T) {
+		vendorId := utils.HexInt(constants.PciVendorNvidia)
+		driverVersion := ">=550.0, <580.0"
+		device := Device{
+			Type:          "gpu",
+			Bus:           "pci",
+			VendorId:      &vendorId,
+			DriverVersion: &driverVersion,
+		}
+
+		err := device.validate()
+		if err != nil {
+			t.Fatalf("GPU driver-version should be valid: %v", err)
+		}
+	})
+
+	t.Run("GPU driver-version with unsupported vendor", func(t *testing.T) {
+		vendorId := utils.HexInt(constants.PciVendorAmd)
+		driverVersion := ">=550.0"
+		device := Device{
+			Type:          "gpu",
+			Bus:           "pci",
+			VendorId:      &vendorId,
+			DriverVersion: &driverVersion,
+		}
+
+		err := device.validate()
+		if err == nil {
+			t.Fatal("GPU driver-version with unsupported vendor should be invalid")
+		}
+		if !strings.Contains(err.Error(), "unsupported vendor") {
+			t.Fatalf("expected unsupported vendor error, got: %v", err)
+		}
+		t.Log(err)
+	})
+
+	t.Run("GPU driver-version without vendor ID", func(t *testing.T) {
+		driverVersion := ">=550.0"
+		device := Device{
+			Type:          "gpu",
+			Bus:           "pci",
+			DriverVersion: &driverVersion,
+		}
+
+		err := device.validate()
+		if err == nil {
+			t.Fatal("GPU driver-version without vendor ID should be invalid")
+		}
+		if !strings.Contains(err.Error(), "missing vendor ID") {
+			t.Fatalf("expected missing vendor ID error, got: %v", err)
 		}
 		t.Log(err)
 	})
