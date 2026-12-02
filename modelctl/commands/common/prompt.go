@@ -9,9 +9,23 @@ import (
 	"strings"
 )
 
+var stdin struct {
+	file   *os.File
+	reader *bufio.Reader
+}
+
+// one reader per os.Stdin, since a reader per call drops the input it read ahead
+func stdinReader() *bufio.Reader {
+	if stdin.file != os.Stdin {
+		stdin.file = os.Stdin
+		stdin.reader = bufio.NewReader(os.Stdin)
+	}
+	return stdin.reader
+}
+
 // PromptYN prompts the user and returns true for 'y', false for 'n'.
 func PromptYN(prompt string, defaultResponse bool) (bool, error) {
-	reader := bufio.NewReader(os.Stdin)
+	reader := stdinReader()
 
 	for {
 		if defaultResponse {
@@ -50,7 +64,7 @@ func PromptYN(prompt string, defaultResponse bool) (bool, error) {
 
 // PromptlnEnter prompts the user for Enter in a new line
 func PromptlnEnter(action string) bool {
-	reader := bufio.NewReader(os.Stdin)
+	reader := stdinReader()
 
 	fmt.Printf("Press [Enter] to %s, or [Ctrl+C] to abort. ", action)
 

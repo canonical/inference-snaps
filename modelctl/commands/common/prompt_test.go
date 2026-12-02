@@ -62,6 +62,28 @@ func ExamplePromptYN_finalLineWithoutNewline() {
 	// Proceed? [y/N] -> true <nil>
 }
 
+func ExamplePromptYN_twoAnswersInOnePipe() {
+	withStdin("y\nn\n", func() {
+		printToStdout(PromptYN("Install?", true))
+		printToStdout(PromptYN("Restart?", true))
+	})
+
+	// Output:
+	// Install? [Y/n] -> true <nil>
+	// Restart? [Y/n] -> false <nil>
+}
+
+func ExamplePromptlnEnter_afterPromptYN() {
+	withStdin("n\n\n", func() {
+		printToStdout(PromptYN("Proceed?", true))
+		printToStdout(PromptlnEnter("continue"))
+	})
+
+	// Output:
+	// Proceed? [Y/n] -> false <nil>
+	// Press [Enter] to continue, or [Ctrl+C] to abort. -> true
+}
+
 func TestPromptYNWithoutResponse(t *testing.T) {
 	tests := map[string]struct {
 		stdin           string
