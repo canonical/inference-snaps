@@ -30,6 +30,7 @@ gemma
 Gemma
 Gemma's
 GGUF
+Gibibytes
 github
 GPG
 gpu
@@ -58,6 +59,7 @@ LLMs
 localhost
 lscompute
 Makefile
+Mebibytes
 microarchitecture
 microarchitectures
 MiMo
