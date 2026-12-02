@@ -24,6 +24,16 @@ The four files in [`agents/`](./agents/) define the corresponding stage agents:
 
 ## Harness setup
 
+In a terminal, set `TOOLKIT` to the absolute path of this repository's
+`.agents` directory and change to the target inference snap repository.
+Replace both example paths below with your own:
+
+```bash
+TOOLKIT="/absolute/path/to/inference-snaps/.agents"
+cd "/absolute/path/to/target-snap"
+```
+
+Run the commands for your chosen harness in the same terminal.
 
 ### OpenCode
 
@@ -31,8 +41,8 @@ Copy the skills and agents into OpenCode's project directories:
 
 ```bash
 mkdir -p .opencode/skills .opencode/agents
-cp -Ri "path/to/inference-snaps/skills/." .opencode/skills/
-cp -i "path/to/inference-snaps/agents/"*.md .opencode/agents/
+cp -Ri "$TOOLKIT/skills/." .opencode/skills/
+cp -i "$TOOLKIT/agents/"*.md .opencode/agents/
 ```
 
 Edit **each of the four copied agent files** in `.opencode/agents/` and add
@@ -67,8 +77,8 @@ Copy the skills and agents into Claude Code's project directories:
 
 ```bash
 mkdir -p .claude/skills .claude/agents
-cp -Ri "path/to/inference-snaps/skills/." .claude/skills/
-cp -i "path/to/inference-snaps/agents/"*.md .claude/agents/
+cp -Ri "$TOOLKIT/skills/." .claude/skills/
+cp -i "$TOOLKIT/agents/"*.md .claude/agents/
 ```
 
 Keep the agent filenames and frontmatter unchanged.
