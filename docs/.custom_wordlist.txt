@@ -5,6 +5,8 @@ artifacts
 backend
 backends
 Battlemage
+boolean
+booleans
 Charmcraft
 chatbot
 cjk
@@ -28,6 +30,7 @@ gemma
 Gemma
 Gemma's
 GGUF
+Gibibytes
 github
 GPG
 gpu
@@ -56,6 +59,7 @@ LLMs
 localhost
 lscompute
 Makefile
+Mebibytes
 microarchitecture
 microarchitectures
 MiMo
@@ -98,6 +102,7 @@ runtimes
 sandboxed
 SDK
 SDKs
+serialization
 sideload
 sideloaded
 sideloading
