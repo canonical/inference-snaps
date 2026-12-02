@@ -5,6 +5,7 @@
     ":semanticCommits",
     ":semanticCommitScopeDisabled"
   ],
+  // Ignore docs/ because the documentation stack is updated as a whole in sync with https://github.com/canonical/sphinx-stack
   "ignorePaths": ["docs/**"],
   "packageRules": [
     {
