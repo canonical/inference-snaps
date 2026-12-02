@@ -123,7 +123,7 @@ func TestDriverVersionSelection(t *testing.T) {
 
 	for _, group := range []string{"allof", "anyof"} {
 		t.Run(group, func(t *testing.T) {
-			data := fmt.Sprintf("devices:\n  %s:\n    - type: gpu\n      vram: 8G\n      driver-version: '>=580.95.05'\n", group)
+			data := fmt.Sprintf("devices:\n  %s:\n    - type: gpu\n      vram: 8G\n      driver-version: '>=580'\n", group)
 			var manifest engines.Manifest
 			if err := yaml.Unmarshal([]byte(data), &manifest); err != nil {
 				t.Fatal(err)
@@ -155,7 +155,7 @@ func TestDriverVersionSelection(t *testing.T) {
 		})
 	}
 
-	constraint := ">=580.95.05"
+	constraint := ">=580"
 	vram := "8G"
 	fallback := engines.Manifest{Devices: engines.Devices{Anyof: []engines.Device{
 		{Type: "gpu", DriverVersion: &constraint, VRam: &vram},

@@ -112,11 +112,6 @@ func checkComputeCapability(constraintRequired string, hostPciDevice pci.Device)
 func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) error {
 	switch hostPciDevice.VendorId {
 	case constants.PciVendorNvidia:
-		constraint, err := semver.NewConstraint(constraintRequired)
-		if err != nil {
-			return fmt.Errorf("parsing constraint %q: %w", constraintRequired, err)
-		}
-
 		driver, ok := hostPciDevice.AdditionalProperties["nvidia-driver-version"]
 		if !ok {
 			return fmt.Errorf("NVIDIA driver version not reported")
@@ -125,11 +120,11 @@ func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) err
 		if !ok {
 			return fmt.Errorf("invalid NVIDIA driver version type: %T", driver)
 		}
-		version, err := semver.NewVersion(driverString)
+		matches, err := engines.DriverBranchMatches(constraintRequired, driverString)
 		if err != nil {
-			return fmt.Errorf("parsing NVIDIA driver version %q: %w", driverString, err)
+			return err
 		}
-		if !constraint.Check(version) {
+		if !matches {
 			return fmt.Errorf("NVIDIA driver version %s does not satisfy %s", driverString, constraintRequired)
 		}
 		return nil

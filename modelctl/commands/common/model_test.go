@@ -608,7 +608,7 @@ func TestGetTopGpuVram(t *testing.T) {
 }
 
 func TestGetTopGpuVramDriverVersion(t *testing.T) {
-	constraint := ">=580.0"
+	constraint := ">=580"
 	devices := []engines.Device{{Type: "gpu", DriverVersion: &constraint}}
 	m := &machine.Machine{PCIDevices: []pci.Device{
 		{Slot: "old", BusNumber: 2, DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{

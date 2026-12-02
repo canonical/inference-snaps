@@ -122,7 +122,7 @@ func TestDeviceGpu(t *testing.T) {
 
 	t.Run("GPU valid driver-version", func(t *testing.T) {
 		vendorID := utils.HexInt(constants.PciVendorNvidia)
-		driverVersion := ">=550.0, <580.0"
+		driverVersion := ">=550, <580"
 		device := Device{
 			Type:          "gpu",
 			Bus:           "pci",
@@ -136,9 +136,25 @@ func TestDeviceGpu(t *testing.T) {
 		}
 	})
 
+	t.Run("GPU driver-version must specify branches only", func(t *testing.T) {
+		vendorID := utils.HexInt(constants.PciVendorNvidia)
+		driverVersion := ">=550.54.14"
+		device := Device{
+			Type:          "gpu",
+			Bus:           "pci",
+			VendorId:      &vendorID,
+			DriverVersion: &driverVersion,
+		}
+
+		err := device.validate()
+		if err == nil || !strings.Contains(err.Error(), "branch-only") {
+			t.Fatalf("expected branch-only constraint error, got: %v", err)
+		}
+	})
+
 	t.Run("GPU driver-version with unsupported vendor", func(t *testing.T) {
 		vendorID := utils.HexInt(constants.PciVendorAmd)
-		driverVersion := ">=550.0"
+		driverVersion := ">=550"
 		device := Device{
 			Type:          "gpu",
 			Bus:           "pci",
@@ -157,7 +173,7 @@ func TestDeviceGpu(t *testing.T) {
 	})
 
 	t.Run("GPU driver-version without vendor ID", func(t *testing.T) {
-		driverVersion := ">=550.0"
+		driverVersion := ">=550"
 		device := Device{
 			Type:          "gpu",
 			Bus:           "pci",

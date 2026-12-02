@@ -78,7 +78,7 @@ func (device Device) validateGpu() error {
 		}
 		switch *device.VendorId {
 		case constants.PciVendorNvidia:
-			if _, err := semver.NewConstraint(*device.DriverVersion); err != nil {
+			if err := ValidateDriverBranchConstraint(*device.DriverVersion); err != nil {
 				return fmt.Errorf("driver-version: invalid constraint %q: %w", *device.DriverVersion, err)
 			}
 		default:

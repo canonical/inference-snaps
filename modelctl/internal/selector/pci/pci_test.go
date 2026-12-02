@@ -132,22 +132,22 @@ func TestCheckDriverVersion(t *testing.T) {
 		properties map[string]any
 		wantError  string
 	}{
-		{"minimum equal with leading zero", ">=580.95.5", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, ""},
-		{"minimum newer", ">=580.95.5", 0x10de, map[string]any{"nvidia-driver-version": "580.95.06"}, ""},
-		{"minimum older", ">=580.95.5", 0x10de, map[string]any{"nvidia-driver-version": "580.95.04"}, "does not satisfy"},
-		{"maximum equal", "<=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, ""},
-		{"maximum newer", "<=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "581.0.0"}, "does not satisfy"},
-		{"exact equal", "=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.5"}, ""},
-		{"exact different", "=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.6"}, "does not satisfy"},
-		{"range", ">=580.95.05, <590.0.0", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, ""},
-		{"range upper boundary", ">=580.95.05, <590.0.0", 0x10de, map[string]any{"nvidia-driver-version": "590.0.0"}, "does not satisfy"},
-		{"missing", ">=580.0", 0x10de, nil, "not reported"},
-		{"nil value", ">=580.0", 0x10de, map[string]any{"nvidia-driver-version": nil}, "invalid NVIDIA driver version type"},
-		{"wrong type", ">=580.0", 0x10de, map[string]any{"nvidia-driver-version": 580}, "invalid NVIDIA driver version type"},
-		{"malformed version", ">=580.0", 0x10de, map[string]any{"nvidia-driver-version": "invalid"}, "parsing NVIDIA driver version"},
+		{"branch equal ignores minor and patch", "=580", 0x10de, map[string]any{"nvidia-driver-version": "580.1.0"}, ""},
+		{"branch minimum", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03"}, ""},
+		{"newer branch", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "581.0"}, ""},
+		{"older branch", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "579.999.999"}, "does not satisfy"},
+		{"branch range", ">=580, <590", 0x10de, map[string]any{"nvidia-driver-version": "589.0.0.1"}, ""},
+		{"range upper boundary", ">=580, <590", 0x10de, map[string]any{"nvidia-driver-version": "590.0.0"}, "does not satisfy"},
+		{"two-component version", "=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159"}, ""},
+		{"four-component version", "=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03.1"}, ""},
+		{"missing", ">=580", 0x10de, nil, "not reported"},
+		{"nil value", ">=580", 0x10de, map[string]any{"nvidia-driver-version": nil}, "invalid NVIDIA driver version type"},
+		{"wrong type", ">=580", 0x10de, map[string]any{"nvidia-driver-version": 580}, "invalid NVIDIA driver version type"},
+		{"malformed version", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "invalid"}, "parsing NVIDIA driver version"},
 		{"malformed constraint", ">=invalid", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "parsing constraint"},
-		{"unsupported Intel vendor", ">=580.0", 0x8086, map[string]any{"nvidia-driver-version": "580.95.05"}, "not supported for vendor 0x8086"},
-		{"unsupported AMD vendor", ">=580.0", 0x1002, map[string]any{"nvidia-driver-version": "580.95.05"}, "not supported for vendor 0x1002"},
+		{"dotted constraint", ">=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "branch-only"},
+		{"unsupported Intel vendor", ">=580", 0x8086, map[string]any{"nvidia-driver-version": "580.159.03"}, "not supported for vendor 0x8086"},
+		{"unsupported AMD vendor", ">=580", 0x1002, map[string]any{"nvidia-driver-version": "580.159.03"}, "not supported for vendor 0x1002"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -170,7 +170,7 @@ func TestDriverVersionCompatibilityAndScore(t *testing.T) {
 		t.Fatalf("unconstrained GPU should match: score %d, issues %v", baseScore, issues)
 	}
 
-	required := ">=580.0"
+	required := ">=580"
 	device.DriverVersion = &required
 	score, issues := scorePciDevice(device, host)
 	if score != 0 || len(issues) == 0 || !strings.Contains(issues[0], "not reported") {

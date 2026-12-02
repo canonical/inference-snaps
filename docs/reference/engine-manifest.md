@@ -134,7 +134,7 @@ GPU entries use the {ref}`PCI peripheral <pci-peripherals>` fields and may also 
   The suffixes `M` and `G` denote Mebibytes and Gibibytes, respectively.
   For example `512M` is 536870912 bytes.
 - `compute-capability`: a single version-constraint string[^1] for NVIDIA GPUs (`vendor-id: 0x10de`), not a YAML list.
-- `driver-version`: a semantic version-constraint string[^1] for the device's driver version. Only NVIDIA GPUs are currently supported.
+- `driver-version`: a branch constraint for the NVIDIA driver, such as `>=580` or `>=580, <600`. Supported operators are `=`, `!=`, `<`, `<=`, `>`, and `>=`; comma-separated comparisons are combined with AND, while `||` separates alternatives. Only the first numeric component of the host driver version is compared; all remaining components are ignored. Only NVIDIA GPUs are currently supported.
 - `microarchitecture`: the required GPU microarchitecture string, matched exactly, for example `gfx1030` for AMD (`vendor-id: 0x1002`).
 
 If a requested GPU property is not reported by the host, that requirement is not satisfied.
@@ -176,7 +176,7 @@ devices:
       vendor-id: 0x10de
       vram: 4G
       compute-capability: "=5.3 || >=6.2"
-      driver-version: ">=550.54.14"
+      driver-version: ">=550"
 
 runtime: llamacpp-cuda
 
@@ -190,4 +190,4 @@ configurations:
   min-context-size: 4096
 ```
 
-[^1]: Constraints use [Masterminds semantic version constraints](https://github.com/Masterminds/semver#checking-version-constraints). For example, `">=6.0, <7.0"` requires both comparisons to match, while `"=5.3 || >=6.2"` accepts either alternative.
+[^1]: Compute-capability constraints use [Masterminds semantic version constraints](https://github.com/Masterminds/semver#checking-version-constraints). For example, `">=6.0, <7.0"` requires both comparisons to match, while `"=5.3 || >=6.2"` accepts either alternative.
