@@ -5,6 +5,7 @@
     ":semanticCommits",
     ":semanticCommitScopeDisabled"
   ],
+  "ignorePaths": ["docs/**"],
   "packageRules": [
     {
       "description": "Update all submodules in a single PR",
