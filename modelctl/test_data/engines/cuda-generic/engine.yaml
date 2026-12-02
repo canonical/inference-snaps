@@ -13,7 +13,7 @@ devices:
       # model-ids: [ ]
       vram: 5G
       # compute-capability: ">=5.0"
-      driver-version: ">=550"
+      # driver-version: ">=550"
 
 runtime: llama-cpp-cuda
 
