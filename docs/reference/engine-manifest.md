@@ -92,12 +92,10 @@ field is  mandatory. The remaining fields are architecture specific.
 
 * `bus` - the bus or protocol used by the device (supported values: `pci`, default: `pci`)
 * `vram` - minimum required Video RAM
-* `compute-capability` - applicable to NVIDIA (vendor-id `0x10de`) only. A list
-of MAJOR.MINOR version strings prefixed with a comparison operator (=, \<=, \>=, \>, \<[^1]).
-MAJOR and MINOR must both be integers.
-* `driver-version` - The device must report a driver version satisfying
-the constraint. Use `=` for an exact version, and `<`, `<=`, `>` or `>=` for comparison.
-Only NVIDIA GPUs are currently supported.
+* `compute-capability` - applicable to NVIDIA (vendor-id `0x10de`) only. A semantic
+version constraint string[^1] for the device's compute capability.
+* `driver-version` - a semantic version constraint string[^1] for the device's
+driver version. Only NVIDIA GPUs are currently supported.
 * `microarchitecture` - applicable to AMD (vendor-id `0x1002`) only. The supported AMD GPU `microarchitecture`, e.g., `gfx1030`
 
 When bus is set to PCI, this object inherits all {ref}`PCI peripheral <pci-peripherals>` fields.
@@ -134,7 +132,7 @@ When bus is set to PCI, this object inherits all {ref}`PCI peripheral <pci-perip
         vendor-id: "0x10de" # Nvidia Corporation
         # device-id:
         vram: 4G
-        compute-capability: ["==5.3", ">=6.2"]
+        compute-capability: "=5.3 || >=6.2"
         driver-version: ">=550.54.14"
       - type: gpu
         vendor-id: "0x1002" # Advanced Micro Devices, Inc.
@@ -152,5 +150,4 @@ When bus is set to PCI, this object inherits all {ref}`PCI peripheral <pci-perip
     key: value
 ```
 
-[^1]: The comparison operators used for Compute Capability are based on [PEP](https://peps.python.org/pep-0440/#version-specifiers).
-When compared to [npm’s semantic versioning](https://docs.npmjs.com/about-semantic-versioning) and [Debian package’s Depend syntax](https://www.debian.org/doc/debian-policy/ch-relationships.html), all operators except the equal operator match.
+[^1]: Constraints follow [Masterminds semver](https://github.com/Masterminds/semver/tree/v3.5.0#basic-comparisons).
