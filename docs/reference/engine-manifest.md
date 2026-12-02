@@ -150,4 +150,4 @@ When bus is set to PCI, this object inherits all {ref}`PCI peripheral <pci-perip
     key: value
 ```
 
-[^1]: Constraints follow [Masterminds semver](https://github.com/Masterminds/semver/tree/v3.5.0#basic-comparisons).
+[^1]: Constraints follow the [Masterminds version constraint syntax](https://github.com/Masterminds/semver/tree/v3.5.0#basic-comparisons).
