@@ -19,7 +19,7 @@ It must match the name of the directory containing the `engine.yaml` file.
 **Required:** yes.
 
 A non-empty, short description of the engine, displayed in the engines table.
-The maximum length is 56 bytes (56 characters for ASCII text).
+The maximum length is 56 characters.
 
 ## `description`
 
@@ -66,14 +66,14 @@ See {ref}`device-specific properties <device-specific-fields>` below.
 ## `runtime`
 
 **Type:** string.
-**Required:** no.
+**Required:** yes.
 
 The name of the {ref}`runtime manifest <runtime-manifest>` used by the engine, for example `llamacpp-cuda`.
 
 ## `model`
 
 **Type:** mapping.
-**Required:** no.
+**Required:** yes.
 
 The models supported by the engine:
 
