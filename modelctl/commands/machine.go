@@ -105,8 +105,8 @@ type UsbDeviceDetails struct {
 	Bus          string       `json:"bus" yaml:"bus"`
 	BusNumber    any          `json:"bus-number,omitempty" yaml:"bus-number,omitempty"`
 	DeviceNumber uint8        `json:"device-number,omitempty" yaml:"device-number,omitempty"`
-	VendorId     utils.HexInt `json:"vendor-id,omitempty" yaml:"vendor-id,omitempty"`
-	ProductId    utils.HexInt `json:"product-id,omitempty" yaml:"product-id,omitempty"`
+	VendorID     utils.HexInt `json:"vendor-id,omitempty" yaml:"vendor-id,omitempty"`
+	ProductID    utils.HexInt `json:"product-id,omitempty" yaml:"product-id,omitempty"`
 	VendorName   string       `json:"vendor-name,omitempty" yaml:"vendor-name,omitempty"`
 	ProductName  string       `json:"product-name,omitempty" yaml:"product-name,omitempty"`
 }
@@ -200,8 +200,8 @@ func NewMachineDetails(info *machine.Machine) *MachineDetails {
 			Bus:          d.Bus,
 			BusNumber:    utils.HexInt(d.BusNumber),
 			DeviceNumber: d.DeviceNumber,
-			VendorId:     utils.HexInt(d.VendorId),
-			ProductId:    utils.HexInt(d.ProductId),
+			VendorID:     utils.HexInt(d.VendorId),
+			ProductID:    utils.HexInt(d.ProductId),
 			VendorName:   d.VendorName,
 			ProductName:  d.ProductName,
 		})
