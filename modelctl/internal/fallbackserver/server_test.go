@@ -66,8 +66,8 @@ func TestHandlerReportsServiceUnavailable(t *testing.T) {
 			if response.Error.Param != nil {
 				t.Fatalf("error param = %q, want nil", *response.Error.Param)
 			}
-			if response.Error.Code != ErrorCode {
-				t.Fatalf("error code = %q, want %q", response.Error.Code, ErrorCode)
+			if response.Error.Code != FailedPreconditionErrorCode {
+				t.Fatalf("error code = %q, want %q", response.Error.Code, FailedPreconditionErrorCode)
 			}
 		})
 	}

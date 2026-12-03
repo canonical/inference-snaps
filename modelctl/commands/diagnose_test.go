@@ -210,7 +210,7 @@ func TestDiagnoseFallbackServer(t *testing.T) {
 					if mode == "no-model" {
 						want = "No active model is set. Please set an active model and try again."
 					}
-					if response.StatusCode != http.StatusServiceUnavailable || body.Error.Message != want || body.Error.Code != fallbackserver.ErrorCode {
+					if response.StatusCode != http.StatusServiceUnavailable || body.Error.Message != want || body.Error.Code != fallbackserver.FailedPreconditionErrorCode {
 						t.Fatalf("unexpected fallback response: status %d, body %+v", response.StatusCode, body)
 					}
 					chatErr := common.ChatClient(fmt.Sprintf("http://127.0.0.1:%d/v1", port), "", false).WaitChatServerReady()

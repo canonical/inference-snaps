@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	defaultErrorMessage = "Inference server failed to start."
-	ErrorCode           = "server_startup_failed"
+	defaultErrorMessage         = "Cannot start inference server."
+	FailedPreconditionErrorCode = "failed_precondition"
 )
 
 type errorResponse struct {
@@ -49,7 +49,7 @@ func handler(errorMessage string) (http.Handler, error) {
 	response := errorResponse{}
 	response.Error.Message = message
 	response.Error.Type = "unavailable_error"
-	response.Error.Code = ErrorCode
+	response.Error.Code = FailedPreconditionErrorCode
 
 	body, err := json.Marshal(response)
 	if err != nil {

@@ -186,7 +186,7 @@ func (c *chatClient) checkServerReady() error {
 		if err != nil {
 			var apiError *openai.Error
 			if errors.As(err, &apiError) {
-				if apiError.Code == fallbackserver.ErrorCode {
+				if apiError.Code == fallbackserver.FailedPreconditionErrorCode {
 					return fmt.Errorf("%s\n\n%s", apiError.Message, SuggestServerLogs())
 				}
 				// llama-server starting up
@@ -228,7 +228,7 @@ func (c *chatClient) lookupModelName() error {
 		if err != nil {
 			var apiError *openai.Error
 			if errors.As(err, &apiError) {
-				if apiError.Code == fallbackserver.ErrorCode {
+				if apiError.Code == fallbackserver.FailedPreconditionErrorCode {
 					return fmt.Errorf("%s\n\n%s", apiError.Message, SuggestServerLogs())
 				}
 				// llama-server starting up

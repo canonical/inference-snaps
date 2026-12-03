@@ -86,7 +86,7 @@ func TestWaitForServer(t *testing.T) {
 	fallback := testReply{
 		status:  http.StatusServiceUnavailable,
 		headers: map[string]string{"X-Should-Retry": "false"},
-		body:    `{"error":{"message":"No active engine is set.","type":"unavailable_error","param":null,"code":"` + fallbackserver.ErrorCode + `"}}`,
+		body:    `{"error":{"message":"No active engine is set.","type":"unavailable_error","param":null,"code":"` + fallbackserver.FailedPreconditionErrorCode + `"}}`,
 	}
 	loading := testReply{
 		status: http.StatusServiceUnavailable,
