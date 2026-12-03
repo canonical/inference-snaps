@@ -439,19 +439,16 @@ func getTopGpuVram(machine *machine.Machine, gpuDevices []engines.Device) (uint6
 		// return 0 as vRAM and an error
 		return 0, isUnifiedMemory, ErrNoSuitableGpuDevice
 	}
-	vram, ok := bestDevice.AdditionalProperties["vram"]
+	vram, ok := selectorpci.GetVRam(*bestDevice)
 	if !ok {
 		return 0, isUnifiedMemory, nil
-	} else if vram == nil {
+	}
+	if vram == nil {
 		// assume unified memory
 		isUnifiedMemory = true
 		return 0, isUnifiedMemory, nil
 	}
-	vramValue, ok := vram.(uint64)
-	if !ok {
-		return 0, isUnifiedMemory, fmt.Errorf("parsing vram %q for pci device %s", vram, bestDevice.Slot)
-	}
-	return vramValue, isUnifiedMemory, nil
+	return *vram, isUnifiedMemory, nil
 }
 
 func getSystemMemory(machine *machine.Machine) (uint64, error) {

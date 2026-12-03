@@ -6,6 +6,9 @@ import (
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/cpu"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/amd"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 	"github.com/canonical/lscompute/pkg/machine/disk"
 	"github.com/canonical/lscompute/pkg/machine/memory"
 )
@@ -195,9 +198,9 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "GP108M [GeForce MX250]",
 						SubvendorName: "Hewlett-Packard Company",
 					},
-					AdditionalProperties: map[string]any{
-						"compute-capability": "6.1",
-						"vram":               uint64(2147483648),
+					AdditionalProperties: &nvidia.GpuProperties{
+						ComputeCapability: "6.1",
+						Vram:              new(uint64(2147483648)),
 					},
 				},
 			},
@@ -340,9 +343,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Meteor Lake-P [Intel Graphics]",
 						SubvendorName: "Hewlett-Packard Company",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(30592884736),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(30592884736))},
 				},
 				{
 					Bus:                  "pci",
@@ -427,9 +428,9 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Navi 23 WKS-XM [Radeon PRO W6600M]",
 						SubvendorName: "Hewlett-Packard Company",
 					},
-					AdditionalProperties: map[string]any{
-						"microarchitecture": "gfx1032",
-						"vram":              uint64(8573157376),
+					AdditionalProperties: &amd.GpuProperties{
+						Microarchitecture: "gfx1032",
+						Vram:              new(uint64(8573157376)),
 					},
 				},
 			},
@@ -467,9 +468,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "IvyBridge GT2 [HD Graphics 4000]",
 						SubvendorName: "Gigabyte Technology Co., Ltd",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(17179869184),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(17179869184))},
 				},
 				{
 					Bus:                  "pci",
@@ -486,9 +485,9 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "GP102 [GeForce GTX 1080 Ti]",
 						SubvendorName: "NVIDIA Corporation",
 					},
-					AdditionalProperties: map[string]any{
-						"compute-capability": "6.1",
-						"vram":               uint64(11811160064),
+					AdditionalProperties: &nvidia.GpuProperties{
+						ComputeCapability: "6.1",
+						Vram:              new(uint64(11811160064)),
 					},
 				},
 				{
@@ -506,9 +505,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "DG2 [Arc A580]",
 						SubvendorName: "ASRock Incorporation",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(8096681984),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(8096681984))},
 				},
 			},
 		}, nil
@@ -580,9 +577,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "DG2 [Arc A580]",
 						SubvendorName: "ASRock Incorporation",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(8096681984),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(8096681984))},
 				},
 			},
 		}, nil
@@ -655,9 +650,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Battlemage G21 [Arc B580]",
 						SubvendorName: "Intel Corporation",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(12168933376),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(12168933376))},
 				},
 			},
 		}, nil
@@ -750,9 +743,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Raptor Lake-S UHD Graphics",
 						SubvendorName: "CLEVO/KAPOK Computer",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(31002615808),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(31002615808))},
 				},
 				{
 					Bus:                  "pci",
@@ -769,9 +760,9 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "AD107M [GeForce RTX 4050 Max-Q / Mobile]",
 						SubvendorName: "CLEVO/KAPOK Computer",
 					},
-					AdditionalProperties: map[string]any{
-						"compute-capability": "8.9",
-						"vram":               uint64(6439305216),
+					AdditionalProperties: &nvidia.GpuProperties{
+						ComputeCapability: "8.9",
+						Vram:              new(uint64(6439305216)),
 					},
 				},
 			},
@@ -809,9 +800,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "CometLake-U GT2 [UHD Graphics]",
 						SubvendorName: "Dell",
 					},
-					AdditionalProperties: map[string]any{
-						"vram": uint64(14482374656),
-					},
+					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(14482374656))},
 				},
 			},
 		}, nil
@@ -905,9 +894,9 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Krackan [Radeon 840M / 860M Graphics]",
 						SubvendorName: "Lenovo",
 					},
-					AdditionalProperties: map[string]any{
-						"microarchitecture": "gfx1152",
-						"vram":              uint64(8589934592),
+					AdditionalProperties: &amd.GpuProperties{
+						Microarchitecture: "gfx1152",
+						Vram:              new(uint64(8589934592)),
 					},
 				},
 			},

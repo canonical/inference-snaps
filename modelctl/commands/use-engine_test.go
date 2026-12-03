@@ -11,6 +11,7 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/snap"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
 )
 
 // setupSnapComponents creates a temporary directory, populates it with a
@@ -98,7 +99,7 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 	}
 	machine.PCIDevices[0].DeviceClass = 0x0300
 	machine.PCIDevices[0].DeviceId = 0x56a0
-	machine.PCIDevices[0].AdditionalProperties = map[string]any{"vram": uint64(16 * 1024 * 1024 * 1024)}
+	machine.PCIDevices[0].AdditionalProperties = &intel.GpuProperties{Vram: new(uint64(16 * 1024 * 1024 * 1024))}
 	if err := cmd.switchEngineWithMachine("intel-gpu", machine); err != nil {
 		panic(err)
 	}
@@ -381,16 +382,16 @@ func ExampleUseEngine_printIncompatibleModels() {
 //   - an unsupported model returns an error and leaves state unchanged
 func TestSwitchEngine_withModelID(t *testing.T) {
 	tests := []struct {
-		name                     string
-		engineName               string
-		modelID                  string
-		installedComponents      []string
-		wantErr                  bool
-		wantEngine               string
-		wantModel                string
-		autoSelect               bool
-		setPreviousActiveEngine  string
-		setPreviousActiveModel   string
+		name                    string
+		engineName              string
+		modelID                 string
+		installedComponents     []string
+		wantErr                 bool
+		wantEngine              string
+		wantModel               string
+		autoSelect              bool
+		setPreviousActiveEngine string
+		setPreviousActiveModel  string
 	}{
 		{
 			// Switch to the cpu engine and explicitly request the non-default
