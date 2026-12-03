@@ -111,7 +111,6 @@ func Example_engineCommand_printEngineManifestYaml() {
 	//           bus: pci
 	//           vendor-id: "0x10DE"
 	//           vram: 5G
-	//           driver-version: '>=550'
 	//           compatibility-issues:
 	//             - device not found
 	// runtime: llama-cpp-cuda
@@ -171,7 +170,6 @@ func Example_engineCommand_printEngineManifestJson() {
 	//         "bus": "pci",
 	//         "vendor-id": "0x10DE",
 	//         "vram": "5G",
-	//         "driver-version": "\u003e=550",
 	//         "compatibility-issues": [
 	//           "device not found"
 	//         ]
