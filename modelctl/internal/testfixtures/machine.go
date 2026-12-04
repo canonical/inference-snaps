@@ -1,4 +1,4 @@
-package commands
+package testfixtures
 
 import (
 	"fmt"
@@ -10,8 +10,8 @@ import (
 	"github.com/canonical/lscompute/pkg/machine/memory"
 )
 
-// machineFixture returns a small, hand-built Machine fixture for the named machine.
-func machineFixture(name string) (*machine.Machine, error) {
+// Machine returns a small, hand-built fixture for the named machine.
+func Machine(name string) (*machine.Machine, error) {
 	switch name {
 	case "dummy-machine":
 		return &machine.Machine{
