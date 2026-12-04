@@ -181,9 +181,9 @@ func TestMachineNvidiaDriverVersion(t *testing.T) {
 					t.Fatalf("got %d devices, want 1", len(decoded.Devices))
 				}
 				props := decoded.Devices[0].AdditionalProperties
-				version, ok := props["nvidia-driver-version"]
+				version, ok := props["driver-version"]
 				if ok != tt.wantDriver {
-					t.Fatalf("driver version present = %t, want %t; output: %s", ok, tt.wantDriver, output)
+					t.Fatalf("driver-version present = %t, want %t; output: %s", ok, tt.wantDriver, output)
 				}
 				if tt.wantDriver && version != "580.159.03" {
 					t.Errorf("driver version = %v, want 580.159.03", version)
