@@ -134,10 +134,8 @@ GPU entries use the {ref}`PCI peripheral <pci-peripherals>` fields and may also 
   The suffixes `M` and `G` denote Mebibytes and Gibibytes, respectively.
   For example `512M` is 536870912 bytes.
 - `compute-capability`: a single version-constraint string[^1] for NVIDIA GPUs (`vendor-id: 0x10de`), not a YAML list.
-- `driver-version`: a single branch constraint for the driver, such as `>=580`.
-  Supported forms are `>=N`, `>N`, `<N`, `==N`, and `<=N`, where `N` is a numeric branch; spaces and combined comparisons are not supported.
-  Only the first numeric component of the host driver version is compared; all remaining components are ignored.
-  Only NVIDIA GPUs are currently supported.
+- `driver-version`: a single string constraint for the driver, such as `>=580`.
+  Supported forms are `>=N`, `>N`, `<N`, `==N`, and `<=N`, where `N` is a numeric branch. Only NVIDIA GPUs are currently supported.
 - `microarchitecture`: the required GPU microarchitecture string, matched exactly, for example `gfx1030` for AMD (`vendor-id: 0x1002`).
 
 If a requested GPU property is not reported by the host, that requirement is not satisfied.
