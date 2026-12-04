@@ -111,6 +111,26 @@ func SuggestNoActiveModel(activeEngine string) string {
 	return fmt.Sprintf("No model for %s engine fits system requirements. Run '%s use-engine --auto --verbose' for details", activeEngine, instanceName)
 }
 
+// NoEngineSelected tells the user that no engine is selected and how to select one.
+func NoEngineSelected() string {
+	instanceName := snap.InstanceName()
+	if instanceName == "" { // not a snap
+		instanceName = "<snap-instance-name>"
+	}
+
+	return fmt.Sprintf("No engine is selected. Run \"sudo %s use-engine --auto\" to select one.", instanceName)
+}
+
+// NoModelSelected tells the user that no model is selected and how to select one.
+func NoModelSelected() string {
+	instanceName := snap.InstanceName()
+	if instanceName == "" { // not a snap
+		instanceName = "<snap-instance-name>"
+	}
+
+	return fmt.Sprintf("No model is selected. Run \"%[1]s models\" to list the models, then \"sudo %[1]s use-model <model>\" to select one.", instanceName)
+}
+
 func SuggestBetterEngine(engine string) string {
 	return fmt.Sprintf("The active engine is not the best fit for your machine. Try %s.", engine)
 }
