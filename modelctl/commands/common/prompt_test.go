@@ -3,6 +3,7 @@ package common
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"testing"
 
@@ -82,6 +83,18 @@ func ExamplePromptlnEnter_afterPromptYN() {
 	// Output:
 	// Proceed? [Y/n] -> false <nil>
 	// Press [Enter] to continue, or [Ctrl+C] to abort. -> true
+}
+
+func ExamplePromptYN_leavesRestOfStdinUnread() {
+	withStdin("y\nrest\n", func() {
+		printToStdout(PromptYN("Proceed?", true))
+		rest, err := io.ReadAll(os.Stdin)
+		fmt.Printf("-> %q %v\n", rest, err)
+	})
+
+	// Output:
+	// Proceed? [Y/n] -> true <nil>
+	// -> "rest\n" <nil>
 }
 
 func TestPromptYNWithoutResponse(t *testing.T) {
