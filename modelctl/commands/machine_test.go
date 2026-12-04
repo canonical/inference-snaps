@@ -1,10 +1,13 @@
 package commands
 
 import (
-	"os"
+	"reflect"
 	"testing"
 
 	"github.com/canonical/lscompute/pkg/machine"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/amd"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 )
 
 func Example_machineCommand_printMachineJson() {
@@ -96,30 +99,46 @@ func Example_machineCommand_printMachineYaml() {
 	//       subvendor-name: Hewlett-Packard Company
 }
 
-func Test_newPciAdditionalDeviceProperties_invalidVRAM(t *testing.T) {
-	stderr, err := os.CreateTemp(t.TempDir(), "stderr-*")
-	if err != nil {
-		t.Fatal(err)
+func Test_newPciAdditionalDeviceProperties(t *testing.T) {
+	tests := []struct {
+		name  string
+		props any
+		want  *PciAdditionalDeviceProperties
+	}{
+		{
+			name:  "Intel",
+			props: &intel.GpuProperties{Vram: new(uint64(8))},
+			want:  &PciAdditionalDeviceProperties{Vram: new(uint64(8))},
+		},
+		{
+			name:  "AMD",
+			props: &amd.GpuProperties{Vram: new(uint64(8)), Microarchitecture: "gfx1032"},
+			want:  &PciAdditionalDeviceProperties{Vram: new(uint64(8)), Microarchitecture: "gfx1032"},
+		},
+		{
+			name: "NVIDIA",
+			props: &nvidia.GpuProperties{
+				Vram:              new(uint64(8)),
+				ComputeCapability: "8.9",
+				DriverVersion:     "580.95.05",
+			},
+			want: &PciAdditionalDeviceProperties{
+				Vram:                new(uint64(8)),
+				ComputeCapability:   "8.9",
+				NvidiaDriverVersion: "580.95.05",
+			},
+		},
+		{name: "unknown properties", props: struct{}{}},
+		{name: "nil properties"},
 	}
-	originalStderr := os.Stderr
-	os.Stderr = stderr
-	t.Cleanup(func() {
-		os.Stderr = originalStderr
-		stderr.Close()
-	})
 
-	properties := newPciAdditionalDeviceProperties(map[string]any{"vram": "8G"})
-	if properties != nil {
-		t.Errorf("expected nil properties for invalid VRAM, got %+v", properties)
-	}
-
-	output, err := os.ReadFile(stderr.Name())
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := "Warning: it was not possible to parse VRAM value: expected uint64, got string (8G).\n"
-	if string(output) != want {
-		t.Errorf("warning = %q, want %q", output, want)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := newPciAdditionalDeviceProperties(test.props)
+			if !reflect.DeepEqual(got, test.want) {
+				t.Errorf("newPciAdditionalDeviceProperties() = %+v, want %+v", got, test.want)
+			}
+		})
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/cpu"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
 	"github.com/canonical/lscompute/pkg/machine/disk"
 	"github.com/canonical/lscompute/pkg/machine/memory"
 )
@@ -65,8 +66,8 @@ func machineFixture(name string) (*machine.Machine, error) {
 				FriendlyNames: pci.FriendlyNames{
 					VendorName: "Intel Corporation",
 				},
-				AdditionalProperties: map[string]any{
-					"vram": uint64(16 * 1024 * 1024 * 1024),
+				AdditionalProperties: &intel.GpuProperties{
+					Vram: new(uint64(16 * 1024 * 1024 * 1024)),
 				},
 			}},
 		}, nil

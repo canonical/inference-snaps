@@ -14,6 +14,8 @@ import (
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/cpu"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 	"github.com/canonical/lscompute/pkg/machine/disk"
 	"github.com/canonical/lscompute/pkg/machine/memory"
 )
@@ -254,7 +256,7 @@ func TestSelectModelMemory(t *testing.T) {
 		totalMemory   uint64
 		availableDisk uint64
 		gpu           bool
-		vram          any
+		vram          *uint64
 		wantModel     string
 		wantErr       error
 	}{
@@ -264,9 +266,9 @@ func TestSelectModelMemory(t *testing.T) {
 		{name: "no model fits RAM", options: []string{"small", "large"}, totalMemory: 1, availableDisk: 100, wantErr: ErrInsufficientMemoryForModel},
 		{name: "no model fits disk", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 1, wantErr: ErrInsufficientDiskSpaceForModel},
 		{name: "memory defaults to disk size", options: []string{"implicit"}, totalMemory: 8, availableDisk: 100, wantErr: ErrInsufficientMemoryForModel},
-		{name: "preferred exceeds VRAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 100, availableDisk: 100, gpu: true, vram: uint64(8), wantModel: "small"},
-		{name: "no model fits VRAM", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 100, gpu: true, vram: uint64(1), wantErr: ErrInsufficientMemoryForModel},
-		{name: "exact VRAM fit", options: []string{"large"}, totalMemory: 1, availableDisk: 100, gpu: true, vram: uint64(16), wantModel: "large"},
+		{name: "preferred exceeds VRAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 100, availableDisk: 100, gpu: true, vram: new(uint64(8)), wantModel: "small"},
+		{name: "no model fits VRAM", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 100, gpu: true, vram: new(uint64(1)), wantErr: ErrInsufficientMemoryForModel},
+		{name: "exact VRAM fit", options: []string{"large"}, totalMemory: 1, availableDisk: 100, gpu: true, vram: new(uint64(16)), wantModel: "large"},
 		{name: "unified memory uses RAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 8, availableDisk: 100, gpu: true, wantModel: "small"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -305,7 +307,7 @@ func TestSelectModelMemory(t *testing.T) {
 				hostMachine.PCIDevices = []pci.Device{{
 					DeviceClass:          0x0300,
 					VendorId:             0x8086,
-					AdditionalProperties: map[string]any{"vram": test.vram},
+					AdditionalProperties: &intel.GpuProperties{Vram: test.vram},
 				}}
 			}
 			selected, scoredModels, err := SelectModel(&Context{ModelsDir: modelsDir}, engine, test.preferred, hostMachine)
@@ -555,8 +557,8 @@ func TestGetTopGpuVram(t *testing.T) {
 					VendorName: "Intel Corporation",
 					DeviceName: "UHD Graphics 630",
 				},
-				AdditionalProperties: map[string]any{
-					"vram": uint64(4 * 1024 * 1024 * 1024),
+				AdditionalProperties: &intel.GpuProperties{
+					Vram: new(uint64(4 * 1024 * 1024 * 1024)),
 				},
 			},
 		}}
@@ -604,5 +606,35 @@ func TestGetTopGpuVram(t *testing.T) {
 	}
 	if topVram != 0 {
 		t.Errorf("got top VRAM %d, want %d", topVram, 0)
+	}
+}
+
+func TestGetTopGpuVram_NvidiaUnifiedMemory(t *testing.T) {
+	vendorID := utils.HexInt(pci.VendorNvidia)
+	deviceID := utils.HexInt(0x1234)
+	hostMachine := &machine.Machine{
+		PCIDevices: []pci.Device{{
+			DeviceClass:          0x0300,
+			VendorId:             pci.VendorNvidia,
+			DeviceId:             uint16(deviceID),
+			AdditionalProperties: &nvidia.GpuProperties{Vram: nil},
+		}},
+	}
+	gpuDevices := []engines.Device{{
+		Type:     "gpu",
+		Bus:      "pci",
+		VendorId: &vendorID,
+		DeviceId: &deviceID,
+	}}
+
+	vram, isUnified, err := getTopGpuVram(hostMachine, gpuDevices)
+	if err != nil {
+		t.Fatalf("getTopGpuVram returned error: %v", err)
+	}
+	if vram != 0 {
+		t.Errorf("got VRAM %d, want 0 for unified memory", vram)
+	}
+	if !isUnified {
+		t.Error("got isUnified = false, want true for NVIDIA with nil VRAM")
 	}
 }

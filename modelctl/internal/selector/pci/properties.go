@@ -8,7 +8,45 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector/weights"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/amd"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 )
+
+// GetVRam returns the VRAM value for a supported GPU property type.
+func GetVRam(device pci.Device) (*uint64, bool) {
+	switch properties := device.AdditionalProperties.(type) {
+	case *amd.GpuProperties:
+		if properties != nil {
+			return properties.Vram, true
+		}
+	case *intel.GpuProperties:
+		if properties != nil {
+			return properties.Vram, true
+		}
+	case *nvidia.GpuProperties:
+		if properties != nil {
+			return properties.Vram, true
+		}
+	}
+	return nil, false
+}
+
+func getMicroarchitecture(device pci.Device) (string, bool) {
+	properties, ok := device.AdditionalProperties.(*amd.GpuProperties)
+	if !ok || properties == nil {
+		return "", false
+	}
+	return properties.Microarchitecture, properties.Microarchitecture != ""
+}
+
+func getComputeCapability(device pci.Device) (string, bool) {
+	properties, ok := device.AdditionalProperties.(*nvidia.GpuProperties)
+	if !ok || properties == nil {
+		return "", false
+	}
+	return properties.ComputeCapability, properties.ComputeCapability != ""
+}
 
 func checkProperties(manifestDevice engines.Device, hostPciDevice pci.Device) (int, error) {
 	extraScore := 0
@@ -47,15 +85,11 @@ func checkVram(manifestDevice engines.Device, hostPciDevice pci.Device) error {
 	if err != nil {
 		return err
 	}
-	if vram, ok := hostPciDevice.AdditionalProperties["vram"]; ok && vram != nil {
-		vramAvailable, ok := vram.(uint64)
-		if !ok {
-			return fmt.Errorf("parsing vram: %v", vram)
-		}
-		if vramAvailable >= vramRequired {
+	if vram, ok := GetVRam(hostPciDevice); ok && vram != nil {
+		if *vram >= vramRequired {
 			return nil
 		} else {
-			return fmt.Errorf("not enough vram: %d", vramAvailable)
+			return fmt.Errorf("not enough vram: %d", *vram)
 		}
 	} else {
 		// Hardware Info does not list available vram
@@ -64,7 +98,7 @@ func checkVram(manifestDevice engines.Device, hostPciDevice pci.Device) error {
 }
 
 func checkMicroarchitecture(microArchRequired string, hostPciDevice pci.Device) error {
-	if microArch, ok := hostPciDevice.AdditionalProperties["microarchitecture"]; ok {
+	if microArch, ok := getMicroarchitecture(hostPciDevice); ok {
 		if microArch == microArchRequired {
 			return nil
 		} else {
@@ -83,12 +117,8 @@ func checkComputeCapability(constraintRequired string, hostPciDevice pci.Device)
 		return fmt.Errorf("parsing constraint %q: %v", constraintRequired, err)
 	}
 
-	if cc, ok := hostPciDevice.AdditionalProperties["compute-capability"]; ok {
-		ccString, ok := cc.(string)
-		if !ok {
-			return fmt.Errorf("invalid compute-capability type: %T", cc)
-		}
-		version, err := semver.NewVersion(ccString)
+	if cc, ok := getComputeCapability(hostPciDevice); ok {
+		version, err := semver.NewVersion(cc)
 		if err != nil {
 			return fmt.Errorf("parsing compute-capability %q: %v", cc, err)
 		}

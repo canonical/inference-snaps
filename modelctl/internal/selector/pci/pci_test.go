@@ -7,21 +7,20 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/amd"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 )
 
 func TestCheckGpuVendor(t *testing.T) {
 	gpuVendorId := utils.HexInt(0xb33f)
 
 	hwInfoGpu := pci.Device{
-		DeviceClass:          0x0300,
-		VendorId:             uint16(gpuVendorId),
-		DeviceId:             0,
-		SubvendorId:          nil,
-		SubdeviceId:          nil,
-		AdditionalProperties: map[string]any{
-			//VRam:              nil,
-			//ComputeCapability: nil,
-		},
+		DeviceClass: 0x0300,
+		VendorId:    uint16(gpuVendorId),
+		DeviceId:    0,
+		SubvendorId: nil,
+		SubdeviceId: nil,
 	}
 
 	testPciDevices := []pciDevice{{Device: hwInfoGpu}}
@@ -57,14 +56,12 @@ func TestCheckGpuVendor(t *testing.T) {
 func TestCheckGpuVram(t *testing.T) {
 
 	hwInfoGpu := pci.Device{
-		DeviceClass: 0x0300,
-		VendorId:    0x0,
-		DeviceId:    0x0,
-		SubvendorId: nil,
-		SubdeviceId: nil,
-		AdditionalProperties: map[string]any{
-			"vram": uint64(5000000000),
-		},
+		DeviceClass:          0x0300,
+		VendorId:             0x0,
+		DeviceId:             0x0,
+		SubvendorId:          nil,
+		SubdeviceId:          nil,
+		AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(5000000000))},
 	}
 
 	testPciDevices := []pciDevice{{Device: hwInfoGpu}}
@@ -94,10 +91,8 @@ func TestCheckGpuVram(t *testing.T) {
 func TestCheckComputeCapability(t *testing.T) {
 
 	hwInfoGpu := pci.Device{
-		DeviceClass: 0x0300,
-		AdditionalProperties: map[string]any{
-			"compute-capability": "6.1",
-		},
+		DeviceClass:          0x0300,
+		AdditionalProperties: &nvidia.GpuProperties{ComputeCapability: "6.1"},
 	}
 
 	testPciDevices := []pciDevice{{Device: hwInfoGpu}}
@@ -182,10 +177,8 @@ func TestCheckNpuTypeSignalProcessing(t *testing.T) {
 func TestCheckMicroarchitecture(t *testing.T) {
 
 	hwInfoGpu := pci.Device{
-		DeviceClass: 0x0300,
-		AdditionalProperties: map[string]any{
-			"microarchitecture": "gfx1152",
-		},
+		DeviceClass:          0x0300,
+		AdditionalProperties: &amd.GpuProperties{Microarchitecture: "gfx1152"},
 	}
 
 	testPciDevices := []pciDevice{{Device: hwInfoGpu}}
@@ -209,5 +202,19 @@ func TestCheckMicroarchitecture(t *testing.T) {
 	scoredDevices, scoreIssues = scorePciDevices(device, availableDevices)
 	if len(scoreIssues) == 0 || scoredDevices[0].Score != 0 {
 		t.Fatalf("GPU microarchitecture should NOT match")
+	}
+}
+
+func TestCheckGpuPropertiesNotReported(t *testing.T) {
+	if err := checkMicroarchitecture("gfx1152", pci.Device{
+		AdditionalProperties: &amd.GpuProperties{},
+	}); err == nil || err.Error() != "microarchitecture not reported" {
+		t.Errorf("checkMicroarchitecture() error = %v, want microarchitecture not reported", err)
+	}
+
+	if err := checkComputeCapability(">=6.0", pci.Device{
+		AdditionalProperties: &nvidia.GpuProperties{},
+	}); err == nil || err.Error() != "compute-capability not reported" {
+		t.Errorf("checkComputeCapability() error = %v, want compute-capability not reported", err)
 	}
 }
