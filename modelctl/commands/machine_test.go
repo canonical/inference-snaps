@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
 	"go.yaml.in/yaml/v4"
@@ -12,7 +13,7 @@ import (
 
 func Example_machineCommand_printMachineJson() {
 	cmd := machineCommand{format: "json"}
-	info, err := machineFixture("dummy-machine")
+	info, err := testfixtures.Machine("dummy-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -65,7 +66,7 @@ func Example_machineCommand_printMachineJson() {
 
 func Example_machineCommand_printMachineYaml() {
 	cmd := machineCommand{format: "yaml"}
-	info, err := machineFixture("dummy-machine")
+	info, err := testfixtures.Machine("dummy-machine")
 	if err != nil {
 		panic(err)
 	}
