@@ -122,7 +122,7 @@ func TestDeviceGpu(t *testing.T) {
 
 	t.Run("GPU valid driver-version", func(t *testing.T) {
 		vendorID := utils.HexInt(constants.PciVendorNvidia)
-		driverVersion := ">=550, <580"
+		driverVersion := ">=550"
 		device := Device{
 			Type:          "gpu",
 			Bus:           "pci",

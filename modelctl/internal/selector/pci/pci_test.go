@@ -132,18 +132,17 @@ func TestCheckDriverVersion(t *testing.T) {
 		properties map[string]any
 		wantError  string
 	}{
-		{"branch equal ignores minor and patch", "=580", 0x10de, map[string]any{"nvidia-driver-version": "580.1.0"}, ""},
+		{"branch equal ignores minor and patch", "==580", 0x10de, map[string]any{"nvidia-driver-version": "580.1.0"}, ""},
 		{"branch minimum", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03"}, ""},
 		{"newer branch", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "581.0"}, ""},
 		{"older branch", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "579.999.999"}, "does not satisfy"},
-		{"branch range", ">=580, <590", 0x10de, map[string]any{"nvidia-driver-version": "589.0.0.1"}, ""},
-		{"range upper boundary", ">=580, <590", 0x10de, map[string]any{"nvidia-driver-version": "590.0.0"}, "does not satisfy"},
-		{"two-component version", "=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159"}, ""},
-		{"four-component version", "=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03.1"}, ""},
+		{"branch range rejected", ">=580, <590", 0x10de, map[string]any{"nvidia-driver-version": "589.0.0.1"}, "parsing constraint"},
+		{"two-component version", "==580", 0x10de, map[string]any{"nvidia-driver-version": "580.159"}, ""},
+		{"four-component version", "==580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03.1"}, ""},
 		{"missing", ">=580", 0x10de, nil, "not reported"},
 		{"nil value", ">=580", 0x10de, map[string]any{"nvidia-driver-version": nil}, "invalid NVIDIA driver version type"},
 		{"wrong type", ">=580", 0x10de, map[string]any{"nvidia-driver-version": 580}, "invalid NVIDIA driver version type"},
-		{"malformed version", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "invalid"}, "parsing NVIDIA driver version"},
+		{"malformed version", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "invalid"}, "parsing driver version"},
 		{"malformed constraint", ">=invalid", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "parsing constraint"},
 		{"dotted constraint", ">=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "branch-only"},
 		{"unsupported Intel vendor", ">=580", 0x8086, map[string]any{"nvidia-driver-version": "580.159.03"}, "not supported for vendor 0x8086"},
