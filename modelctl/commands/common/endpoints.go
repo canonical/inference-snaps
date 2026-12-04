@@ -196,7 +196,7 @@ func serverWsOverUnixSocketEntrypoint(ctx *Context, server runtimes.Server) (*En
 func OpenAiBaseUrl(ctx *Context) (string, error) {
 	entrypoints, err := ServerEntrypoints(ctx)
 	if err != nil {
-		return "", fmt.Errorf("getting server entrypoints: %v", err)
+		return "", fmt.Errorf("getting server entrypoints: %w", err)
 	}
 	entrypoint, found := entrypoints[runtimes.OpenAiServerType]
 	if !found {

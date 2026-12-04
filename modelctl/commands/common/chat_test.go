@@ -114,7 +114,7 @@ func TestWaitForServer(t *testing.T) {
 				t.Parallel()
 				url, requests := serveReplies(t, fallback)
 				err := wait.run(ChatClient(url, wait.modelName, false))
-				wantErr := "No active engine is set.\n\n" + SuggestServerLogs()
+				wantErr := "No active engine is set."
 				if err == nil || err.Error() != wantErr {
 					t.Fatalf("expected error %q, got %v", wantErr, err)
 				}

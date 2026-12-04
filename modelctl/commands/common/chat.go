@@ -187,7 +187,8 @@ func (c *chatClient) checkServerReady() error {
 			var apiError *openai.Error
 			if errors.As(err, &apiError) {
 				if apiError.Code == fallbackserver.FailedPreconditionErrorCode {
-					return fmt.Errorf("%s\n\n%s", apiError.Message, SuggestServerLogs())
+					// The fallback server's message already says what to do next.
+					return errors.New(apiError.Message)
 				}
 				// llama-server starting up
 				// Error: POST "http://localhost:8328/v1/chat/completions": 503 Service Unavailable {"message":"Loading model","type":"unavailable_error","code":503}
@@ -229,7 +230,8 @@ func (c *chatClient) lookupModelName() error {
 			var apiError *openai.Error
 			if errors.As(err, &apiError) {
 				if apiError.Code == fallbackserver.FailedPreconditionErrorCode {
-					return fmt.Errorf("%s\n\n%s", apiError.Message, SuggestServerLogs())
+					// The fallback server's message already says what to do next.
+					return errors.New(apiError.Message)
 				}
 				// llama-server starting up
 				// Error: GET "http://localhost:8330/v1/models": 503 Service Unavailable {"message":"Loading model","type":"unavailable_error","code":503}
