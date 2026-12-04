@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
@@ -30,7 +31,12 @@ func Chat(ctx *common.Context) *cobra.Command {
 func (cmd *chatCommand) run(_ *cobra.Command, _ []string) error {
 	chatBaseUrl, err := common.OpenAiBaseUrl(cmd.Context)
 	if err != nil {
-		return fmt.Errorf("getting OpenAI base URL: %v", err)
+		switch {
+		case errors.Is(err, common.ErrNoActiveEngine):
+			return errors.New(noActiveEngineMessage)
+		default:
+			return fmt.Errorf("getting OpenAI base URL: %w", err)
+		}
 	}
 
 	if cmd.Snap.InstanceName() != "" {
