@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
@@ -11,6 +12,7 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/snap"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 )
 
 // setupSnapComponents creates a temporary directory, populates it with a
@@ -92,7 +94,7 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 		},
 	}
 
-	machine, err := machineFixture("dummy-machine")
+	machine, err := testfixtures.Machine("dummy-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -152,7 +154,7 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 		},
 	}
 
-	machine, err := machineFixture("dummy-machine")
+	machine, err := testfixtures.Machine("dummy-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -207,7 +209,7 @@ func ExampleUseEngine_autoSelectEngine() {
 		}
 		allEngines = append(allEngines, *e)
 	}
-	machine, err := machineFixture("low-disk-available-machine")
+	machine, err := testfixtures.Machine("low-disk-available-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -281,7 +283,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 		}
 		allEngines = append(allEngines, *e)
 	}
-	machine, err := machineFixture("no-disk-available-machine")
+	machine, err := testfixtures.Machine("no-disk-available-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -351,7 +353,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 	}
 	defer os.Unsetenv("SNAP_COMPONENTS")
 	cmd.Verbose = true
-	machine, err := machineFixture("no-disk-available-machine")
+	machine, err := testfixtures.Machine("no-disk-available-machine")
 	if err != nil {
 		panic(err)
 	}
@@ -381,16 +383,16 @@ func ExampleUseEngine_printIncompatibleModels() {
 //   - an unsupported model returns an error and leaves state unchanged
 func TestSwitchEngine_withModelID(t *testing.T) {
 	tests := []struct {
-		name                     string
-		engineName               string
-		modelID                  string
-		installedComponents      []string
-		wantErr                  bool
-		wantEngine               string
-		wantModel                string
-		autoSelect               bool
-		setPreviousActiveEngine  string
-		setPreviousActiveModel   string
+		name                    string
+		engineName              string
+		modelID                 string
+		installedComponents     []string
+		wantErr                 bool
+		wantEngine              string
+		wantModel               string
+		autoSelect              bool
+		setPreviousActiveEngine string
+		setPreviousActiveModel  string
 	}{
 		{
 			// Switch to the cpu engine and explicitly request the non-default
@@ -560,7 +562,7 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 func TestSwitchEngineWithMachine_lowDisk(t *testing.T) {
 	setupSnapComponents(t)
 	cmd := newUseEngineCmd()
-	machine, err := machineFixture("low-disk-available-machine")
+	machine, err := testfixtures.Machine("low-disk-available-machine")
 	if err != nil {
 		t.Fatalf("unexpected error getting machine info fixture: %v", err)
 	}
@@ -580,7 +582,7 @@ func TestSwitchEngineWithMachine_lowDisk(t *testing.T) {
 func TestSwitchEngineWithMachineInfo_noDiskNoModel(t *testing.T) {
 	setupSnapComponents(t)
 	cmd := newUseEngineCmd()
-	machine, err := machineFixture("no-disk-available-machine")
+	machine, err := testfixtures.Machine("no-disk-available-machine")
 	if err != nil {
 		t.Fatalf("unexpected error getting machine info fixture: %v", err)
 	}
@@ -675,6 +677,182 @@ func TestFixActiveEngine_fallbackWhenActiveEngineMissing(t *testing.T) {
 	}
 	if activeEngine != "amd-gpu" {
 		t.Errorf("expected active engine to be 'amd-gpu', got %q", activeEngine)
+	}
+}
+
+func TestFixActiveEngineWithScores(t *testing.T) {
+	tests := []struct {
+		name         string
+		active       string
+		fallback     string
+		observable   bool
+		architecture string
+		engines      []string
+		zeroScore    string
+		wantEngine   string
+		wantErr      string
+	}{
+		{name: "compatible engine retained", active: "intel-gpu", fallback: "cpu", observable: true, wantEngine: "intel-gpu"},
+		{name: "lower-scoring compatible engine retained", active: "cpu", fallback: "intel-gpu", observable: true, wantEngine: "cpu"},
+		{name: "zero-score compatible engine retained", active: "cpu", fallback: "intel-gpu", observable: true, zeroScore: "cpu", wantEngine: "cpu"},
+		{name: "incompatible engine uses fallback", active: "amd-gpu", fallback: "cpu", observable: true, wantEngine: "cpu"},
+		{name: "zero-score compatible fallback accepted", active: "amd-gpu", fallback: "cpu", observable: true, zeroScore: "cpu", wantEngine: "cpu"},
+		{name: "removed engine uses fallback", active: "missing-engine", fallback: "cpu", observable: true, wantEngine: "cpu"},
+		{name: "incompatible fallback", active: "amd-gpu", fallback: "cpu", observable: true, architecture: "riscv64", wantEngine: "amd-gpu", wantErr: `fallback engine "cpu" is unavailable or incompatible`},
+		{name: "missing fallback", active: "amd-gpu", fallback: "cpu", observable: true, engines: []string{"amd-gpu"}, wantEngine: "amd-gpu", wantErr: `fallback engine "cpu" is unavailable or incompatible`},
+		{name: "no fallback", active: "missing-engine", observable: true, fallback: "", wantEngine: "missing-engine", wantErr: "no fallback engine was specified"},
+		{name: "unobservable hardware retains engine", active: "intel-gpu", fallback: "cpu", wantEngine: "intel-gpu"},
+		{name: "unobservable hardware without fallback", active: "missing-engine", fallback: "", wantEngine: "missing-engine", wantErr: "no fallback engine was specified"},
+	}
+	manifests, err := engines.LoadManifests("../test_data/engines")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupSnapComponents(t, "runtime-openvino-model-server", "model-4b-it-int4-fq-ov", "runtime-llama-cpp-cpu", "model-26b-a4b-q4-k-m-gguf", "mmproj-26b-bf16-gguf")
+			cmd := newUseEngineCmd()
+			cmd.fallback = tt.fallback
+			if err := cmd.Cache.SetActiveEngine(tt.active); err != nil {
+				t.Fatal(err)
+			}
+			if tt.active == "intel-gpu" {
+				if err := cmd.Cache.SetActiveModel("4b-it-int4-fq-ov"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			machineInfo, err := testfixtures.Machine("i7-1165G7")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.architecture != "" {
+				machineInfo.CPUs[0].Architecture = tt.architecture
+			}
+			enginesToScore := manifests
+			if tt.engines != nil {
+				enginesToScore = nil
+				for _, name := range tt.engines {
+					manifest, err := engines.LoadManifest(cmd.EnginesDir, name)
+					if err != nil {
+						t.Fatal(err)
+					}
+					enginesToScore = append(enginesToScore, *manifest)
+				}
+			}
+			scored, err := selector.ScoreEngines(machineInfo, enginesToScore)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.zeroScore != "" {
+				for i := range scored {
+					if scored[i].Name == tt.zeroScore {
+						scored[i].Score = 0
+						scored[i].CompatibilityReport = engines.CompatibilityReport{
+							CompatibleMemory:  true,
+							CompatibleDisk:    true,
+							CompatibleDevices: true,
+						}
+					}
+				}
+			}
+			machineForFix := machineInfo
+			if !tt.observable {
+				machineForFix = nil
+			}
+			err = cmd.fixActiveEngineWithScores(tt.active, tt.observable, scored, machineForFix)
+			if tt.wantErr == "" && err != nil || tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Fatalf("got error %v, want %q", err, tt.wantErr)
+			}
+			active, err := cmd.Cache.GetActiveEngine()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if active != tt.wantEngine {
+				t.Errorf("active engine = %q, want %q", active, tt.wantEngine)
+			}
+			if tt.wantErr == "" {
+				model, err := cmd.Cache.GetActiveModel()
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantModel := "4b-it-int4-fq-ov"
+				configKey, wantConfig := "target-device", any("GPU")
+				if tt.wantEngine == "cpu" {
+					wantModel = "26b-q4-k-m-gguf"
+					configKey, wantConfig = "sleep-idle-seconds", 600
+				}
+				if model != wantModel {
+					t.Errorf("active model = %q, want %q", model, wantModel)
+				}
+				config, err := cmd.Config.Get(configKey)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if config[configKey] != wantConfig {
+					t.Errorf("%s = %v, want %v", configKey, config[configKey], wantConfig)
+				}
+			}
+		})
+	}
+}
+
+func TestFixActiveEngineObservabilityError(t *testing.T) {
+	cmd := newUseEngineCmd()
+	cmd.Snap = snap.MockWithHardwareObservability(false, errors.New("observe failed"))
+	if err := cmd.Cache.SetActiveEngine("cpu"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.fixActiveEngine(); err == nil || !strings.Contains(err.Error(), "observe failed") {
+		t.Fatalf("expected observability error, got %v", err)
+	}
+}
+
+func TestFixActiveEngineUnobservableKeepsEngine(t *testing.T) {
+	setupSnapComponents(t, "runtime-openvino-model-server", "model-4b-it-int4-fq-ov")
+	cmd := newUseEngineCmd()
+	cmd.fallback = "cpu"
+	if err := cmd.Cache.SetActiveEngine("intel-gpu"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Cache.SetActiveModel("4b-it-int4-fq-ov"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.fixActiveEngine(); err != nil {
+		t.Fatal(err)
+	}
+	active, err := cmd.Cache.GetActiveEngine()
+	if err != nil || active != "intel-gpu" {
+		t.Fatalf("active engine = %q, error = %v", active, err)
+	}
+	config, err := cmd.Config.Get("target-device")
+	if err != nil || config["target-device"] != "GPU" {
+		t.Fatalf("engine config = %v, error = %v", config, err)
+	}
+}
+
+func TestFixActiveEngineChecksComponents(t *testing.T) {
+	cmd := newUseEngineCmd()
+	cmd.RuntimesDir = t.TempDir()
+	if err := cmd.Cache.SetActiveEngine("intel-gpu"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Cache.SetActiveModel("4b-it-int4-fq-ov"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.fixActiveEngine(); err == nil || !strings.Contains(err.Error(), "installing missing components") {
+		t.Fatalf("expected component check error, got %v", err)
+	}
+}
+
+func TestFixActiveEngineScoringError(t *testing.T) {
+	cmd := newUseEngineCmd()
+	cmd.EnginesDir = t.TempDir() + "/missing"
+	cmd.Snap = snap.MockWithHardwareObservability(true, nil)
+	if err := cmd.Cache.SetActiveEngine("cpu"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.fixActiveEngine(); err == nil || !strings.Contains(err.Error(), "scoring engines") {
+		t.Fatalf("expected scoring error, got %v", err)
 	}
 }
 
@@ -834,7 +1012,7 @@ func TestSwitchToPreinstalledEngineAndModel(t *testing.T) {
 			}
 
 			cmd := newUseEngineCmd()
-			machine, err := machineFixture("dummy-machine")
+			machine, err := testfixtures.Machine("dummy-machine")
 			if err != nil {
 				t.Fatalf("loading machine fixture: %v", err)
 			}
