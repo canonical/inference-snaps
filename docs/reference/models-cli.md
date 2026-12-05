@@ -2,206 +2,180 @@
 
 # Command line interface (CLI)
 
-This document provides a complete reference for the command line interface (CLI).
-It describes all available commands, options, arguments, and expected behavior. 
-The CLI interface is the same across all inference snaps.
-
-## Overview
-
-The CLI is the main entry point to interact with the inference snap, manage engines, configure settings, and run interactive sessions. 
-The syntax used is:
-
-```shell
-<inference-snap> [COMMAND] [OPTIONS] [ARGS]
-```
+Use the CLI to check the status of an inference snap, configure it, and select an engine or model.
+Replace `<inference-snap>` in the examples with the name of your installed snap, such as `gemma3`.
 
 ## Global options
 
-To show usage information about any of the commands, set the `--help` flag.
+Use `--help` or `-h` to list the commands available in your snap or to see the options for one command.
+Use `--verbose` or `-v` to enable verbose logging.
 
-For example:
-
-```{terminal}
+```shell
 gemma3 --help
-
-gemma3 runs an engine that is optimized for your host machine,
-providing a local service endpoint.
-
-Use this command to configure the active engine, or switch to an alternative engine.
-
-Usage:
-  gemma3 [command]
-
-Basic Commands:
-  status       Show the status
-  chat         Start the chat CLI
-
-Configuration Commands:
-  get          Print configurations
-  set          Set configurations
-
-Management Commands:
-  list-engines List available engines
-  show-engine  Print information about an engine
-  use-engine   Select an engine
-
-Additional Commands:
-  show-machine Print information about the host machine
-  prune-cache  Remove cached data
-  help         Help about any command
-
-Flags:
-  -h, --help      help for cli
-  -v, --verbose   Enable verbose logging
-
-Use "gemma3 [command] --help" for more information about a command.
-
-Use "snap logs|start|stop|restart gemma3" for service management.
+gemma3 use-engine --help
 ```
 
 ## Basic commands
 
-These provide the core functionality for everyday use such as checking tool status or starting an interactive chat session.
-
 ### `status`
 
-Displays information about the server and runtime environment.
+Show the active engine and model, service status, available endpoints, and notices.
+The default output is YAML.
+Use `--format=json` for JSON or `--wait-for-components` to wait for engine components to finish installing before reporting status.
 
 ```shell
 <inference-snap> status
 ```
 
-Details shown:
-
-* Service status and active endpoints
-* Currently selected engine
-* A notice when the machine supports a higher-scoring engine
-
-<!-- * Missing drivers for available hardware
-* Resource usage by engines, including cached data -->
-
 ### `chat`
 
-Launch the command-line chat application.
+Start a text chat session with the snap's server.
+This command is available when the snap enables the chat feature.
 
 ```shell
 <inference-snap> chat
 ```
 
-## Configuration commands
+### `webui`
 
-Change configuration options including reading, and setting persistent parameters.
-
-### `set`
-
-Set configuration values.
+Open the snap's web interface in your default browser.
+This command is available when the snap enables the web UI feature.
 
 ```shell
-<inference-snap> set <key>=<value>
+<inference-snap> webui
 ```
 
-The `set` command overrides configuration values. 
-Unknown keys are rejected.
+## Configuration commands
 
 ### `get`
 
-The `get` command retrieves configuration values.
+Print a configuration value by key, or omit the key to list all configuration values as YAML.
 
 ```shell
-<inference-snap> get [key]
- ```
+<inference-snap> get [<key>]
+```
 
-If no key is given, all configurations are listed in tabular form.
+### `set`
+
+Override one or more configuration values.
+Use `--no-restart` to defer restarting the snap or `--assume-yes` to accept prompts.
+
+```shell
+sudo <inference-snap> set <key>=<value> [<key>=<value> ...]
+```
+
+### `unset`
+
+Remove a user override to restore the package or engine default.
+If the key has no default, it is removed.
+The `--no-restart` and `--assume-yes` options also apply to this command.
+
+```shell
+sudo <inference-snap> unset <key>
+```
 
 ## Management commands
 
-Manage available engines by listing, inspecting, and selecting them for use.
+(list-engines)=
 
-### `list-engines`
+### `engines`
 
-List engines with details including name, description, vendor, and compatibility.
-
-```shell
-<inference-snap> list-engines
-```
-
-The currently active engine is signified with an asterisk (*).
-
-The default output format is `table`. 
-For JSON serialization, set `--format=json`. 
-
-### `show-engine`
-
-Show engine details.
+List the available engines and their compatibility with the host.
+The default table marks the active engine with an asterisk (`*`).
+Use `--format=json` for JSON.
 
 ```shell
-<inference-snap> show-engine <engine> [flags]
+<inference-snap> engines
 ```
 
-The default output format is `yaml`. 
-For JSON serialization, set `--format=json`. 
+(show-engine)=
 
-The command's output includes information such as:
+### `engine`
 
-* Supported devices
-* Default configurations
-* Host compatibility
+Show details of the active engine, or specify an engine to inspect its supported devices, configuration, and compatibility.
+The default output is YAML.
+Use `--format=json` for JSON.
+
+```shell
+<inference-snap> engine [<engine>]
+```
 
 ### `use-engine`
 
-To switch to a specific engine:
+Select an engine by name, use `--auto` to select a compatible engine for the host, or use `--fix` to repair the current selection.
 
 ```shell
-<inference-snap> use-engine <engine>
+sudo <inference-snap> use-engine <engine>
+sudo <inference-snap> use-engine --auto
+sudo <inference-snap> use-engine --fix
 ```
 
-To automatically select the best match, considering the hardware and compute capabilities of the host machine:
+With `--auto`, add `--components` to consider pre-installed components.
+With `--auto` or `--fix`, use `--fallback=<engine>` to specify a fallback engine.
+Switching engines may prompt you to install missing components and restart the snap.
+Use `--assume-yes` to accept prompts or `--no-restart` to defer restarting.
+
+### `models`
+
+List the models supported by the active engine.
+Use `--all` to include models supported by other engines.
+The default table marks the active model with an asterisk (`*`).
+Use `--format=json` for JSON.
 
 ```shell
-<inference-snap> use-engine --auto
+<inference-snap> models
 ```
 
-Switching engines will trigger the download of engine resources (as snap components).
-A confirmation prompt will appear before downloading.
+### `model`
 
-```{tip}
-The `use-engine --auto` command is usually called during the inference snap installation.
-This command can also be used to revert to the original engine after manual changes,
-or to select the best engine match after driver updates, or new hardware installation.
+Show details of the active model, or specify a model by name or alias.
+The default output is YAML.
+Use `--format=json` for JSON.
+
+```shell
+<inference-snap> model [<model>]
+```
+
+### `use-model`
+
+Select a model by name or alias.
+The snap may prompt you to install missing components or restart the service.
+Use `--assume-yes` to accept prompts or `--no-restart` to defer restarting.
+
+```shell
+sudo <inference-snap> use-model <model>
 ```
 
 ## Additional commands
 
-### `show-machine`
+(show-machine)=
 
-Show information about the host machine.
+### `machine`
+
+Show the host's hardware and compute resources.
+The default output is YAML.
+Use `--format=json` for JSON.
 
 ```shell
-<inference-snap> show-machine [flags]
+<inference-snap> machine
 ```
-
-The default output format is `yaml`. 
-For JSON serialization, set `--format=json`.
 
 ### `prune-cache`
 
-Remove cached resources of the snap or an engine.
-
-To remove all cached data of the snap, including data of all inactive engines:
-
-```shell
-<inference-snap> prune-cache 
-```
-
-To remove cached data of a specific engine:
+Remove installed components that the current selection no longer needs.
+Use `--engine=<engine>` to limit pruning to an inactive engine or `--assume-yes` to skip confirmation.
+The snap system may reclaim disk space later.
 
 ```shell
-<inference-snap> prune-cache --engine=<engine>
+sudo <inference-snap> prune-cache
 ```
 
-A confirmation prompt will appear before removing components.
-To skip it, for example in scripts, add `--assume-yes`.
+### `version`
 
-The cache pruning typically involves removal of unused components, configurations, and temporary files.
-Keep in mind that removal of components does not immediately free up disk space.
-The components are marked for deletion and will be removed by the snap system at a later time.
+Show the snap and CLI versions.
+The default output is YAML.
+Use `--format=json` for JSON.
+
+```shell
+<inference-snap> version
+```
