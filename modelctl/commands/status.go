@@ -38,6 +38,8 @@ func Status(ctx *common.Context) *cobra.Command {
 		"yaml",
 		fmt.Sprintf("output format (%s)", strings.Join(supportedFormats, ", ")),
 	)
+	cobraCmd.Flags().Bool("wait-for-components", false, "deprecated; has no effect")
+	_ = cobraCmd.Flags().MarkDeprecated("wait-for-components", "this flag has no effect")
 
 	return cobraCmd
 }
