@@ -106,6 +106,8 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 	}
 
 	// Output:
+	// Selecting a compatible model:
+	// ✔ 4b-it-int4-fq-ov: best match
 }
 
 func ExampleUseEngine_printMemoryIncompatibleModels() {
@@ -163,6 +165,8 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 	}
 
 	// Output:
+	// Selecting a compatible model:
+	// ✔ 26b-q4-k-m-gguf: best match
 	// Engine changed to "cpu-avx1".
 	// Model changed to "26b-q4-k-m-gguf".
 	// [mock] Restarting all services

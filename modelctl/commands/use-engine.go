@@ -239,8 +239,8 @@ func (cmd *useEngineCommand) switchEngineWithMachine(engineName string, machine 
 		newModelID, scoredModels, err = common.SelectModel(cmd.Context, *newEngineManifest, newModelID, machine)
 		if cmd.auto {
 			fmt.Println()
-			cmd.printScoredModels(scoredModels, newModelID)
 		}
+		cmd.printScoredModels(scoredModels, newModelID)
 		if err != nil && err != common.ErrInsufficientDiskSpaceForModel && err != common.ErrInsufficientMemoryForModel && err != common.ErrNoSuitableGpuDevice {
 			return fmt.Errorf("selecting model: %v", err)
 		}
