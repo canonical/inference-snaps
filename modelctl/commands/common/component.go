@@ -221,7 +221,7 @@ func InstallMissingComponents(ctx *Context, assumeYes bool, engineManifest *engi
 	for _, componentName := range missingComponents {
 		line := fmt.Sprintf("- %s", componentName)
 		if size, found := componentSizes[componentName]; found {
-			line += fmt.Sprintf(" (%s)", utils.FmtBytes(uint64(size)))
+			line += fmt.Sprintf(" (%s)", utils.FmtBytesShort(uint64(size)))
 		}
 		fmt.Println(line)
 	}
