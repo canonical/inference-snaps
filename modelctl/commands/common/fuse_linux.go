@@ -66,7 +66,7 @@ func lockFuseMountDir(dir string) (func(), error) {
 	return func() { _ = f.Close() }, nil
 }
 
-func mountShardFile(dir, name string, source *shardfile.File) (func() error, error) {
+func mountShardFile(dir, name string, source *shardfile.File) error {
 	options := &fs.Options{MountOptions: fuse.MountOptions{
 		Name:              "modelctl",
 		DirectMountStrict: true,
@@ -75,11 +75,8 @@ func mountShardFile(dir, name string, source *shardfile.File) (func() error, err
 	root := &shardRoot{name: name, source: source}
 	server, err := fuse.NewServer(fs.NewNodeFS(root, options), dir, &options.MountOptions)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	go server.Serve()
-	if err := server.WaitMount(); err != nil {
-		return nil, errors.Join(err, server.Unmount())
-	}
-	return server.Unmount, nil
+	return server.WaitMount()
 }

@@ -19,25 +19,27 @@ func TestFuseMountIntegration(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	for _, name := range []string{"model.bin", "other.bin"} {
+		target := filepath.Join(dir, name)
+		clean, err := setupFuseMount(target, paths)
+		if err != nil {
+			t.Fatal(err)
+		}
+		link, err := os.Readlink(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := clean(); err != nil {
+				t.Error(err)
+			}
+			// Production leaves the mount attached; detach it to clean up the test fixture.
+			if err := syscall.Unmount(filepath.Dir(link), syscall.MNT_DETACH); err != nil {
+				t.Errorf("detaching test mount after layout cleanup: %v", err)
+			}
+		})
+	}
 	target := filepath.Join(dir, "model.bin")
-	clean, err := setupFuseMount(target, paths)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := clean(); err != nil {
-			t.Error(err)
-		}
-	})
-	second, err := setupFuseMount(filepath.Join(dir, "other.bin"), paths)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := second(); err != nil {
-			t.Error(err)
-		}
-	})
 	f, err := os.Open(target)
 	if err != nil {
 		t.Fatal(err)
