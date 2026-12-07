@@ -121,8 +121,10 @@ func ExampleUseEngine_printMemoryIncompatibleModels() {
 	// Output:
 	// Selecting a compatible model:
 	// ✔ fits: best match
-	// ✘ exceeds-ram
-	// ✘ exceeds-vram
+	// ✘ exceeds-ram:
+	//   - requires 16 memory, has 8
+	// ✘ exceeds-vram:
+	//   - requires 16 VRAM, has 8
 }
 
 func ExampleUseEngine_restartWhenEngineChanged() {
@@ -234,8 +236,12 @@ func ExampleUseEngine_autoSelectEngine() {
 	//
 	// Selecting a compatible model:
 	// ✔ 30m-q4-k-m-gguf: best match
-	// ✘ 26b-q4-k-m-gguf
-	// ✘ 30b-a3b-q4-k-m-gguf
+	// ✘ 26b-q4-k-m-gguf:
+	//   - requires 8.0GiB memory, has 5.0GiB
+	//   - requires 6.0GiB disk space, has 1024.0MiB
+	// ✘ 30b-a3b-q4-k-m-gguf:
+	//   - requires 5.9TiB memory, has 5.0GiB
+	//   - requires 5.9TiB disk space, has 1024.0MiB
 	//
 	// Engine changed to "cpu".
 	// Model changed to "30m-q4-k-m-gguf".
