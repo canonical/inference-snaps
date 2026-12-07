@@ -79,6 +79,49 @@ func TestSetupFuseLayout(t *testing.T) {
 	}
 }
 
+func TestSetupFuseLayoutRemovesStaleMountDirectories(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("SNAP_COMMON", dir)
+	base := filepath.Join(dir, "modelctl", "fuse")
+	stale := filepath.Join(base, "mount-100")
+	busy := filepath.Join(base, "mount-200")
+	unrelated := filepath.Join(base, "other")
+	for _, path := range []string{stale, busy, unrelated} {
+		if err := os.MkdirAll(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range []string{filepath.Join(busy, "model.bin"), filepath.Join(base, "mount-300")} {
+		if err := os.WriteFile(path, []byte("keep"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	shard := filepath.Join(dir, "shard")
+	if err := os.WriteFile(shard, []byte("abc"), 0400); err != nil {
+		t.Fatal(err)
+	}
+
+	clean, err := setupFuseLayout(filepath.Join(dir, "model.bin"), []string{shard}, func(_, _ string, _ *shardfile.File) (func() error, error) {
+		if _, err := os.Lstat(stale); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("stale directory should be gone before mounting: %v", err)
+		}
+		return func() error { return nil }, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := clean(); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, path := range []string{filepath.Join(busy, "model.bin"), filepath.Join(base, "mount-300"), unrelated} {
+		if _, err := os.Lstat(path); err != nil {
+			t.Errorf("%s should be preserved: %v", path, err)
+		}
+	}
+}
+
 func TestSetupFuseLayoutClosesShardsOnUnmountFailure(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("SNAP_COMMON", dir)

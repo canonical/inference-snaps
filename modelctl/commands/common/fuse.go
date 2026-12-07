@@ -5,12 +5,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/shardfile"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 )
 
 type shardMount func(dir, name string, source *shardfile.File) (unmount func() error, err error)
+
+var fuseMountDirName = regexp.MustCompile(`^mount-[0-9]+$`)
 
 func setupFuseMount(target string, shards []string) (func() error, error) {
 	return setupFuseLayout(target, shards, mountShardFile)
@@ -30,14 +33,10 @@ func setupFuseLayout(target string, shards []string, mount shardMount) (func() e
 	if err := os.MkdirAll(base, 0700); err != nil {
 		return nil, errors.Join(err, source.Close())
 	}
-	dir, err := os.MkdirTemp(base, "mount-")
+	name := filepath.Base(target)
+	dir, unmount, err := createFuseMount(base, name, source, mount)
 	if err != nil {
 		return nil, errors.Join(err, source.Close())
-	}
-	name := filepath.Base(target)
-	unmount, err := mount(dir, name, source)
-	if err != nil {
-		return nil, errors.Join(fmt.Errorf("mounting %q: %w", dir, err), source.Close(), os.Remove(dir))
 	}
 	cleanupMount := func() error {
 		unmountErr := unmount()
@@ -61,4 +60,31 @@ func setupFuseLayout(target string, shards []string, mount shardMount) (func() e
 		}
 		return errors.Join(err, cleanupMount())
 	}, nil
+}
+
+func createFuseMount(base, name string, source *shardfile.File, mount shardMount) (string, func() error, error) {
+	// Serialize the sweep and mount so another invocation cannot remove a
+	// mountpoint in the gap between MkdirTemp and mount.
+	unlock, err := lockFuseMountDir(base)
+	if err != nil {
+		return "", nil, fmt.Errorf("locking FUSE mount directory %q: %w", base, err)
+	}
+	defer unlock()
+
+	entries, _ := os.ReadDir(base) // Best effort; still try any entries already read.
+	for _, entry := range entries {
+		if entry.IsDir() && fuseMountDirName.MatchString(entry.Name()) {
+			// Remove only empty directories. Still-mounted paths cannot be removed.
+			_ = os.Remove(filepath.Join(base, entry.Name()))
+		}
+	}
+	dir, err := os.MkdirTemp(base, "mount-")
+	if err != nil {
+		return "", nil, err
+	}
+	unmount, err := mount(dir, name, source)
+	if err != nil {
+		return "", nil, errors.Join(fmt.Errorf("mounting %q: %w", dir, err), os.Remove(dir))
+	}
+	return dir, unmount, nil
 }

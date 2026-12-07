@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"syscall"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/shardfile"
@@ -46,6 +47,23 @@ func (f *shardNode) Read(_ context.Context, _ fs.FileHandle, buf []byte, off int
 		return nil, syscall.EIO
 	}
 	return fuse.ReadResultData(buf[:n]), 0
+}
+
+func lockFuseMountDir(dir string) (func(), error) {
+	f, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	for {
+		err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
+		if !errors.Is(err, syscall.EINTR) {
+			break
+		}
+	}
+	if err != nil {
+		return nil, errors.Join(err, f.Close())
+	}
+	return func() { _ = f.Close() }, nil
 }
 
 func mountShardFile(dir, name string, source *shardfile.File) (func() error, error) {

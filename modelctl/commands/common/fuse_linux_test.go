@@ -29,6 +29,15 @@ func TestFuseMountIntegration(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	second, err := setupFuseMount(filepath.Join(dir, "other.bin"), paths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := second(); err != nil {
+			t.Error(err)
+		}
+	})
 	f, err := os.Open(target)
 	if err != nil {
 		t.Fatal(err)

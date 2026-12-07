@@ -125,6 +125,7 @@ Unset variables expand to empty strings.
 Temporary symbolic links used while the engine environment is loaded.
 Each key is a non-empty link path, and its value specifies either a non-empty `symlink` target or a `fuse` list of shard paths in concatenation order.
 On Linux, `fuse` mounts the shards as one read-only file under `$SNAP_COMMON/modelctl/fuse` and creates a symlink from the layout path to that file.
+Before creating a mount, `modelctl run` tries to remove empty mountpoint directories left by earlier runs, such as after a reboot. It ignores removal failures and does not unmount existing mounts.
 Under strict confinement, the service needs the connected `fuse-support` interface and permission to mount.
 
 Link paths must be within `/tmp`; targets may be elsewhere.
