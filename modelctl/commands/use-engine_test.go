@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -169,6 +170,7 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 	// Output:
 	// Selecting a compatible model:
 	// ✔ 26b-q4-k-m-gguf: best match
+	//
 	// Engine changed to "cpu-avx1".
 	// Model changed to "26b-q4-k-m-gguf".
 	// [mock] Restarting all services
@@ -303,7 +305,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 		panic(err)
 	}
 	if err := cmd.autoSelectScoredEngine(scoredEngines, machine); err != nil {
-		panic(err)
+		fmt.Println("Error:", err)
 	}
 
 	// Output:
@@ -324,7 +326,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	//   - requires 5.9TiB disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// [mock] Restarting all services
+	// Error: cannot find a model for "cpu" that fits system requirements: pick a model manually
 }
 
 func ExampleUseEngine_printIncompatibleModels() {
@@ -369,7 +371,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 	}
 
 	if err := cmd.switchEngineWithMachine("cpu", machine); err != nil {
-		panic(err)
+		fmt.Println("Error:", err)
 	}
 
 	// Output:
@@ -384,7 +386,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 	//   - requires 5.9TiB disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// [mock] Restarting all services
+	// Error: cannot find a model for "cpu" that fits system requirements: pick a model manually
 }
 
 // TestSwitchEngine_withModelID verifies that switchEngineAndModel respects an
@@ -467,14 +469,14 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 		},
 		{
 			// Request an engine with no models that fits the system's available resources.
-			// switchEngineAndModel should just print an error if autoselection is enabled
+			// switchEngineAndModel should also return an error if autoselection is enabled
 			name:       "no suitable models available autoselection",
 			engineName: "cpu",
 			modelID:    "",
 			installedComponents: []string{
 				"runtime-llama-cpp-cpu",
 			},
-			wantErr:    false,
+			wantErr:    true,
 			autoSelect: true,
 			wantEngine: "cpu",
 			wantModel:  "",
@@ -500,7 +502,7 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 		{
 			// Switch to the same engine with an empty model ID when no model is currently active.
 			// The engine has model options available but none were selected.
-			// switchEngineAndModel should just print an error if autoselection is enabled
+			// switchEngineAndModel should also return an error if autoselection is enabled
 			name:       "no change and unselected model with autoselect enabled",
 			engineName: "cpu",
 			modelID:    "",
@@ -509,7 +511,7 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 				"model-26b-a4b-q4-k-m-gguf",
 				"mmproj-26b-bf16-gguf",
 			},
-			wantErr:                 false,
+			wantErr:                 true,
 			autoSelect:              true,
 			wantEngine:              "cpu",
 			wantModel:               "",

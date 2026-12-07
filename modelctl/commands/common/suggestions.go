@@ -101,21 +101,6 @@ func SuggestNotEnoughSpaceForModel(activeEngine string) string {
 	return fmt.Sprintf("Not enough disk space to install a model compatible with the %s engine. Run '%s use-engine --auto --verbose' for details", activeEngine, instanceName)
 }
 
-func SuggestNoActiveModel(activeEngine string) string {
-
-	instanceName := snap.InstanceName()
-	if instanceName == "" { // not a snap
-		instanceName = "<snap-instance-name>"
-	}
-
-	return fmt.Sprintf("No model for %s engine fits system requirements. Run '%s use-engine --auto --verbose' for details", activeEngine, instanceName)
-}
-
 func SuggestBetterEngine(engine string) string {
 	return fmt.Sprintf("The active engine is not the best fit for your machine. Try %s.", engine)
-}
-
-func SuggestNoCompatibleModel(newEngine string) string {
-
-	return fmt.Sprintf("no model for %q fits system requirements, select a model manually.", newEngine)
 }
