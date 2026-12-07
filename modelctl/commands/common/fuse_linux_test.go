@@ -33,12 +33,20 @@ func TestFuseMountIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() {
+		if err := f.Close(); err != nil {
+			t.Errorf("closing model file: %v", err)
+		}
+	}()
 	data, err := syscall.Mmap(int(f.Fd()), 0, 6, syscall.PROT_READ, syscall.MAP_SHARED)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer syscall.Munmap(data)
+	defer func() {
+		if err := syscall.Munmap(data); err != nil {
+			t.Errorf("unmapping model file: %v", err)
+		}
+	}()
 	if string(data) != "abcdef" {
 		t.Fatalf("mapped data = %q, want abcdef", data)
 	}
