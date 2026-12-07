@@ -460,14 +460,10 @@ func (cmd *useEngineCommand) printScoredModels(scoredModels []models.ScoredManif
 			}
 			fmt.Println()
 		} else {
-			if cmd.Verbose {
-				fmt.Printf("✘ %s:\n", model.Name)
-				reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
-				for _, reason := range reasons {
-					fmt.Printf("  - %s\n", reason)
-				}
-			} else {
-				fmt.Printf("✘ %s\n", model.Name)
+			fmt.Printf("✘ %s:\n", model.Name)
+			reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
+			for _, reason := range reasons {
+				fmt.Printf("  - %s\n", reason)
 			}
 		}
 	}
