@@ -78,3 +78,42 @@ func TestSetupFuseLayout(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupFuseLayoutClosesShardsOnUnmountFailure(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("SNAP_COMMON", dir)
+	shard := filepath.Join(dir, "shard")
+	if err := os.WriteFile(shard, []byte("abc"), 0400); err != nil {
+		t.Fatal(err)
+	}
+
+	target := filepath.Join(t.TempDir(), "model.bin")
+	unmountErr := errors.New("unmount failed")
+	var mountDir string
+	var source *shardfile.File
+	clean, err := setupFuseLayout(target, []string{shard}, func(dir, _ string, file *shardfile.File) (func() error, error) {
+		mountDir, source = dir, file
+		t.Cleanup(func() { _ = file.Close() })
+		return func() error {
+			if _, err := file.ReadAt(make([]byte, 1), 0); err != nil {
+				t.Errorf("shard closed before unmount: %v", err)
+			}
+			return unmountErr
+		}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := clean(); !errors.Is(err, unmountErr) {
+		t.Errorf("cleanup error = %v, want %v", err, unmountErr)
+	}
+	if _, err := source.ReadAt(make([]byte, 1), 0); !errors.Is(err, os.ErrClosed) {
+		t.Errorf("shard read after cleanup = %v, want %v", err, os.ErrClosed)
+	}
+	if _, err := os.Stat(mountDir); err != nil {
+		t.Errorf("mount directory should remain after unmount failure: %v", err)
+	}
+	if _, err := os.Lstat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("layout symlink should be removed: %v", err)
+	}
+}

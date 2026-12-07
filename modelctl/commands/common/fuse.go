@@ -40,10 +40,12 @@ func setupFuseLayout(target string, shards []string, mount shardMount) (func() e
 		return nil, errors.Join(fmt.Errorf("mounting %q: %w", dir, err), source.Close(), os.Remove(dir))
 	}
 	cleanupMount := func() error {
-		if err := unmount(); err != nil {
-			return fmt.Errorf("unmounting %q: %w", dir, err)
+		unmountErr := unmount()
+		closeErr := source.Close()
+		if unmountErr != nil {
+			return errors.Join(fmt.Errorf("unmounting %q: %w", dir, unmountErr), closeErr)
 		}
-		return errors.Join(source.Close(), os.Remove(dir))
+		return errors.Join(closeErr, os.Remove(dir))
 	}
 	mountedFile := filepath.Join(dir, name)
 	if err := utils.CreateTempSymlink(mountedFile, target); err != nil {
