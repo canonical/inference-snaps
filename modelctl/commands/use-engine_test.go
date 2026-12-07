@@ -304,6 +304,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	if err != nil {
 		panic(err)
 	}
+
 	if err := cmd.autoSelectScoredEngine(scoredEngines, machine); err != nil {
 		fmt.Println("Error:", err)
 	}
@@ -326,7 +327,6 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	//   - requires 5.9TiB disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// Error: cannot find a model for "cpu" that fits system requirements: pick a model manually
 }
 
 func ExampleUseEngine_printIncompatibleModels() {
@@ -386,7 +386,6 @@ func ExampleUseEngine_printIncompatibleModels() {
 	//   - requires 5.9TiB disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// Error: cannot find a model for "cpu" that fits system requirements: pick a model manually
 }
 
 // TestSwitchEngine_withModelID verifies that switchEngineAndModel respects an
@@ -469,14 +468,14 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 		},
 		{
 			// Request an engine with no models that fits the system's available resources.
-			// switchEngineAndModel should also return an error if autoselection is enabled
+			// switchEngineAndModel should just print an error if autoselection is enabled
 			name:       "no suitable models available autoselection",
 			engineName: "cpu",
 			modelID:    "",
 			installedComponents: []string{
 				"runtime-llama-cpp-cpu",
 			},
-			wantErr:    true,
+			wantErr:    false,
 			autoSelect: true,
 			wantEngine: "cpu",
 			wantModel:  "",
@@ -502,7 +501,7 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 		{
 			// Switch to the same engine with an empty model ID when no model is currently active.
 			// The engine has model options available but none were selected.
-			// switchEngineAndModel should also return an error if autoselection is enabled
+			// switchEngineAndModel should just print an error if autoselection is enabled
 			name:       "no change and unselected model with autoselect enabled",
 			engineName: "cpu",
 			modelID:    "",
@@ -511,7 +510,7 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 				"model-26b-a4b-q4-k-m-gguf",
 				"mmproj-26b-bf16-gguf",
 			},
-			wantErr:                 true,
+			wantErr:                 false,
 			autoSelect:              true,
 			wantEngine:              "cpu",
 			wantModel:               "",

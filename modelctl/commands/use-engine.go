@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
@@ -301,7 +302,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-			return common.ErrNoCompatibleModelForEngine(newEngineName)
+			return cmd.noCompatibleModel(newEngineName)
 		}
 		return nil
 	}
@@ -335,7 +336,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 
 	// The engine requires a model but none could be selected
 	if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-		return common.ErrNoCompatibleModelForEngine(newEngineName)
+		return cmd.noCompatibleModel(newEngineName)
 	}
 
 	// Ask if the user wants to restart
@@ -347,6 +348,17 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	}
 
 	return nil
+}
+
+// noCompatibleModel reports that no model fits the system requirements.
+// When auto selecting it only prints the error so that it doesn't fail at install time (called by the hooks).
+func (cmd *useEngineCommand) noCompatibleModel(engineName string) error {
+	err := common.ErrNoCompatibleModelForEngine(engineName)
+	if cmd.auto {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		return nil
+	}
+	return err
 }
 
 func (cmd *useEngineCommand) fixActiveEngine() error {
