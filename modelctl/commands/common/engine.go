@@ -22,6 +22,7 @@ type Settings struct {
 	Environment    []string                  `yaml:"environment"`
 	Layout         map[string]engines.Layout `yaml:"layout"`
 	expandedLayout map[string]engines.Layout
+	fuseCleanup    map[string]func() error
 }
 
 // CurrentRuntimeManifest loads the manifest for the active engine's runtime.
@@ -120,11 +121,30 @@ func loadEngineEnvironmentFromSettings(settings *Settings) error {
 		engineLayout := engines.Layout{
 			Symlink: os.ExpandEnv(v.Symlink),
 		}
+		if v.Fuse != nil {
+			engineLayout.Fuse = make([]string, len(v.Fuse))
+			for i, path := range v.Fuse {
+				engineLayout.Fuse[i] = os.ExpandEnv(path)
+			}
+		}
 		settings.expandedLayout[os.ExpandEnv(k)] = engineLayout
 	}
 
 	for layoutPath, layout := range settings.expandedLayout {
-		if layout.Symlink != "" {
+		switch {
+		case layout.Fuse != nil:
+			if err := layout.Validate(layoutPath); err != nil {
+				return err
+			}
+			cleanup, err := setupFuseMount(layoutPath, layout.Fuse)
+			if err != nil {
+				return fmt.Errorf("setting up FUSE layout %q: %w", layoutPath, err)
+			}
+			if settings.fuseCleanup == nil {
+				settings.fuseCleanup = make(map[string]func() error)
+			}
+			settings.fuseCleanup[layoutPath] = cleanup
+		case layout.Symlink != "":
 			if err := utils.CreateTempSymlink(layout.Symlink, layoutPath); err != nil {
 				return fmt.Errorf("creating tmp symlink %s -> %s: %w", layoutPath, layout.Symlink, err)
 			}
@@ -135,9 +155,17 @@ func loadEngineEnvironmentFromSettings(settings *Settings) error {
 }
 
 func unloadEngineEnvironmentFromSettings(settings *Settings) error {
-	// remove the symlinks created for the engine components
 	var errs []error
-	for layoutPath := range settings.expandedLayout {
+	for layoutPath, cleanup := range settings.fuseCleanup {
+		if err := cleanup(); err != nil {
+			errs = append(errs, fmt.Errorf("cleaning up FUSE layout %q: %w", layoutPath, err))
+		}
+		delete(settings.fuseCleanup, layoutPath)
+	}
+	for layoutPath, layout := range settings.expandedLayout {
+		if layout.Fuse != nil {
+			continue
+		}
 		if _, err := utils.RemoveTempSymlink(layoutPath); err != nil {
 			errs = append(errs, fmt.Errorf("removing symlink %q: %w", layoutPath, err))
 		}
@@ -146,7 +174,7 @@ func unloadEngineEnvironmentFromSettings(settings *Settings) error {
 }
 
 // LoadEngineEnvironment sets env vars of the active engine's components for the current process
-// and creates any necessary symlinks
+// and sets up its filesystem layout.
 func LoadEngineEnvironment(ctx *Context) (func(), error) {
 	engineSettings, err := EngineSettings(ctx)
 	if err == ErrNoActiveModel {
