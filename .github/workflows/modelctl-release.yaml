@@ -50,6 +50,7 @@ jobs:
 
       - name: Upload release assets
         run: |
+          # --clobber overwrites existing assets of the same name
           for arch in ${ARCHITECTURES}; do
             gh release upload "${RELEASE_TAG}" \
               "modelctl-linux-${arch}.tar.xz" \
