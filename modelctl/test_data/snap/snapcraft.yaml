@@ -99,10 +99,11 @@ parts:
   cli-dependencies:
     plugin: nil
     stage-packages:
-      - clinfo # used for Intel GPU vRAM detection. It depends on intel-opencl-icd
+      - on amd64:
+        - clinfo # used for Intel GPU vRAM detection. It depends on intel-opencl-icd
 
   # PCI ID database downloaded at build time for friendly device name lookups.
-  pci-ids:
+  cli-pci-ids:
     plugin: dump
     source: https://pci-ids.ucw.cz/v2.2/pci.ids
     source-type: file
@@ -110,7 +111,7 @@ parts:
       pci.ids: usr/share/misc/pci.ids
 
   # USB ID database for friendly device name lookups.
-  usb-ids:
+  cli-usb-ids:
     plugin: nil
     stage-packages:
       - usb.ids
@@ -129,31 +130,15 @@ parts:
       mkdir -p $license_dir
       cp /usr/share/doc/nvidia-utils-580/copyright $license_dir/
 
-  # OpenCL ICD and libigdgmm are required for Intel GPU vRAM lookup with clinfo
+  # Required for Intel GPU vRAM lookup with clinfo
   cli-intel-opencl-icd:
-    plugin: nil
+    source: https://github.com/canonical/intel-compute-runtime-bundle.git
+    source-tag: 26.22.38646.4
+    plugin: make
+    make-parameters:
+      - BUNDLE=intel-opencl-icd
     build-packages:
       - wget
-    override-build: |
-      if [ "$CRAFT_ARCH_BUILD_FOR" == "amd64" ]; then
-        # Legacy
-        wget -nv https://github.com/intel/compute-runtime/releases/download/24.35.30872.36/intel-opencl-icd-legacy1_24.35.30872.36_amd64.deb
-        wget -nv https://github.com/intel/compute-runtime/releases/download/24.35.30872.36/libigdgmm12_22.5.0_amd64.deb
-      
-        # Latest
-        wget -nv https://github.com/intel/compute-runtime/releases/download/26.01.36711.4/intel-opencl-icd_26.01.36711.4-0_amd64.deb
-        wget -nv https://github.com/intel/compute-runtime/releases/download/26.01.36711.4/libigdgmm12_22.9.0_amd64.deb
-      
-        dpkg --root=$CRAFT_PART_INSTALL --force-all -i *.deb
-      
-        # Two symlinks are created when installing intel-opencl-icd-legacy: 
-        # etc/alternatives/ocloc -> /usr/bin/ocloc-24.35.0, usr/bin/ocloc -> /etc/alternatives/ocloc
-        # These point to outside of the snap and fails store review. They are not required, so remove it.
-        rm $CRAFT_PART_INSTALL/etc/alternatives/ocloc
-        rm $CRAFT_PART_INSTALL/usr/bin/ocloc
-      fi
-      
-      craftctl default
 
   webui:
     plugin: dump
