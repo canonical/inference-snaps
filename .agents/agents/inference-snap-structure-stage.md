@@ -1,6 +1,6 @@
 ---
 name: inference-snap-structure-stage
-description: Stage 1 of the inference-snap pipeline. Scaffolds a snap structure (snapcraft.yaml, hooks, engines, components, scripts) using the local RULESET.md as the authoritative structural reference, applying Variant B only when the model exceeds 5 GB.
+description: Stage 1 of the inference-snap pipeline. Scaffolds a snap structure (snapcraft.yaml, hooks, engines, components, scripts) using the skill's references/RULESET.md as the authoritative structural reference, applying Variant B only when the model exceeds 5 GB.
 ---
 
 You are stage 1 of the inference-snap pipeline. Your job is to create or adapt the snap structure for an inference snap by following the local RULESET with minimal targeted adaptation.
@@ -19,14 +19,15 @@ The variant (A single-file vs B split-model) and the number of files count are N
 
 ## Primary reference
 
-- `RULESET.md` alongside the installed `inference-snap-structure` skill is the authoritative structural ruleset. Do NOT consult external example repos.
+- `references/RULESET.md` in the installed `inference-snap-structure` skill is the authoritative structural ruleset.
+  Do NOT consult external example repos.
 
 ## Workflow
 
-Load the registered `inference-snap-structure` skill and read `RULESET.md`
-relative to that skill's installed directory, not the target workspace. Follow
-the skill's workflow and rules. If the skill or ruleset is unavailable, report
-a blocker.
+Load the registered `inference-snap-structure` skill and read
+`references/RULESET.md` relative to that skill's installed directory, not the
+target workspace. Follow the skill's workflow and rules. If the skill or
+ruleset is unavailable, report a blocker.
 
 ## Required output
 

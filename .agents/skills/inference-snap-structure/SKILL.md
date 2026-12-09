@@ -1,6 +1,6 @@
 ---
 name: inference-snap-structure
-description: Create and adapt an inference snap structure (packaging, engines, hooks, scripts, components) from the local RULESET.md reference. Use when scaffolding or adapting an inference snap.
+description: Create and adapt an inference snap structure (packaging, engines, hooks, scripts, components) using the bundled references/RULESET.md. Use when scaffolding or adapting an inference snap.
 ---
 
 # Inference Snap Structure
@@ -11,7 +11,9 @@ Create the snap structure by reusing proven patterns from example repositories, 
 
 ## Primary Reference
 
-- [RULESET.md](./RULESET.md) (sibling file in this skill's installed directory, not the target workspace) — the authoritative structural ruleset extracted from the original example repos. Read it before scaffolding. It defines Variant A (single-file model) and Variant B (split model > 5 GB) and is self-contained — do NOT consult external example repos.
+- [RULESET.md](references/RULESET.md) (in this skill's installed `references/` directory, not the target workspace) — the authoritative structural ruleset extracted from the original example repos.
+  Read it before scaffolding.
+  It defines Variant A (single-file model) and Variant B (split model > 5 GB) and is self-contained — do NOT consult external example repos.
 
 ## Inputs
 
@@ -21,8 +23,8 @@ Create the snap structure by reusing proven patterns from example repositories, 
 
 ## Workflow
 
-1. Read `RULESET.md` and pick the variant (A: model ≤ 5 GB, B: model > 5 GB).
-2. Scaffold files following the `RULESET.md`
+1. Read `references/RULESET.md` and pick the variant (A: model ≤ 5 GB, B: model > 5 GB).
+2. Scaffold files following `references/RULESET.md`.
 3. Substitute the placeholders defined in RULESET §8 (`{{SNAP_NAME}}`, `{{MODEL_ALIAS}}`, `{{PORT}}`, …).
 
 ## Output

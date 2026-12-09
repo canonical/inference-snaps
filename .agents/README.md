@@ -12,7 +12,7 @@ The five directories in [`skills/`](./skills/) provide:
 | Skill | Purpose |
 | --- | --- |
 | `inference-snap-pipeline` | Validate inputs and orchestrate the four stages sequentially. |
-| `inference-snap-structure` | Scaffold packaging, engines, hooks, scripts, and components using its bundled `RULESET.md`. |
+| `inference-snap-structure` | Scaffold packaging, engines, hooks, scripts, and components using its bundled `references/RULESET.md`. |
 | `github-workflows` | Adapt the target repository's GitHub Actions workflow templates. |
 | `inference-snap-static-checks` | Validate packaging consistency, components, engines, and model provenance before building. |
 | `inference-snap-build-and-test` | Build and install the snap, select engines, and run smoke tests. |

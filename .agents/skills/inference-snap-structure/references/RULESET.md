@@ -1,6 +1,7 @@
 # Inference Snap Structure RULESET
 
-This ruleset is self-sufficient. Given a user request an agent MUST be able to scaffold a Canonical inference snap without external examples.
+This ruleset is self-sufficient.
+Given a user request an agent MUST be able to scaffold a Canonical inference snap without external examples.
 
 Terminology: **MUST** = required for build/runtime correctness; **SHOULD** =
 recommended convention; **MAY** = optional.
