@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// reads one byte at a time so input past the line stays unread for other readers of stdin
+// readLine reads one byte at a time so input past the line stays unread for other readers of stdin.
 func readLine(r io.Reader) (string, error) {
 	var line strings.Builder
 	b := make([]byte, 1)
