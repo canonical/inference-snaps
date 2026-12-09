@@ -32,4 +32,5 @@ The following table lists the default port assignments for each inference snap. 
 | [Clef Flash](https://snapcraft.io/clef-flash) | 8366, 8367 |
 | [Nemotron 3.5 Super VL](https://snapcraft.io/nemotron-3-5-super-vl) | 8368, 8369 |
 | [Nemotron 3.5 Bolt](https://snapcraft.io/nemotron-3-5-bolt) | 8370, 8371 |
+| [Qwen 4](https://snapcraft.io/qwen4) | 8374, 8375 |
 
