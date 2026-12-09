@@ -2,9 +2,12 @@ package common
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -46,8 +49,104 @@ func TestProcessStreamEmptyContent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if msg != nil {
-		t.Fatalf("expected no message, got %v", msg)
+	if msg == nil || msg.OfAssistant == nil {
+		t.Fatalf("expected an assistant message, got %v", msg)
+	}
+	if !msg.OfAssistant.Content.OfString.Valid() || msg.OfAssistant.Content.OfString.Value != "" {
+		t.Fatalf("expected empty assistant content, got %v", msg.OfAssistant.Content)
+	}
+
+	encoded, err := json.Marshal(msg)
+	if err != nil {
+		t.Fatalf("marshalling message: %v", err)
+	}
+	var wire map[string]any
+	if err := json.Unmarshal(encoded, &wire); err != nil {
+		t.Fatalf("decoding message: %v", err)
+	}
+	if wire["role"] != "assistant" {
+		t.Errorf("expected role assistant, got %v", wire["role"])
+	}
+	if content, ok := wire["content"]; !ok || content != "" {
+		t.Errorf("expected empty content to be present, got %v", encoded)
+	}
+}
+
+func TestHandlePromptKeepsEmptyAssistantTurn(t *testing.T) {
+	replies := []string{
+		"data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"thinking\"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n",
+		"data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hello\"}}]}\n\ndata: [DONE]\n\n",
+	}
+
+	type wireMessage struct {
+		Role    string  `json:"role"`
+		Content *string `json:"content"`
+	}
+	var mu sync.Mutex
+	var histories [][]wireMessage
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Messages []wireMessage `json:"messages"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decoding request: %v", err)
+		}
+		mu.Lock()
+		histories = append(histories, request.Messages)
+		mu.Unlock()
+
+		w.Header().Set("Content-Type", "text/event-stream")
+		reply := replies[min(int(calls.Add(1))-1, len(replies)-1)]
+		_, _ = fmt.Fprint(w, reply)
+	}))
+	defer server.Close()
+
+	c := &chatClient{oaiClient: openai.NewClient(option.WithBaseURL(server.URL), option.WithMaxRetries(0))}
+	params := openai.ChatCompletionNewParams{
+		Messages: []openai.ChatCompletionMessageParamUnion{openai.SystemMessage("system")},
+	}
+
+	var err error
+	params, err = c.handlePrompt(params, "first")
+	if err != nil {
+		t.Fatalf("first prompt: unexpected error: %v", err)
+	}
+	if got := len(params.Messages); got != 3 {
+		t.Fatalf("after empty reply: expected system, user and assistant, got %d messages", got)
+	}
+
+	params, err = c.handlePrompt(params, "second")
+	if err != nil {
+		t.Fatalf("second prompt: unexpected error: %v", err)
+	}
+	if got := len(params.Messages); got != 5 {
+		t.Fatalf("after content reply: expected 5 messages, got %d", got)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	want := [][]string{
+		{"system", "user"},
+		{"system", "user", "assistant", "user"},
+	}
+	if len(histories) != len(want) {
+		t.Fatalf("expected %d requests, got %d", len(want), len(histories))
+	}
+	for i := range want {
+		roles := make([]string, 0, len(histories[i]))
+		for _, message := range histories[i] {
+			roles = append(roles, message.Role)
+		}
+		if !slices.Equal(roles, want[i]) {
+			t.Errorf("request %d: expected roles %v, got %v", i+1, want[i], roles)
+		}
+	}
+	if len(histories[1]) > 2 {
+		content := histories[1][2].Content
+		if content == nil || *content != "" {
+			t.Errorf("request 2: expected an empty assistant content, got %v", content)
+		}
 	}
 }
 
