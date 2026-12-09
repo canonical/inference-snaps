@@ -13,7 +13,7 @@
 #   description:           Model description
 #   hardware_intro:        Sentence shown above the hardware table
 #   hardware:              Rows of the hardware optimizations table
-#   explore_optimizations: Show the "list-engines/show-engine" note
+#   explore_optimizations: Show the "engines/engine" note
 #   wsl:                   Show the WSL 2 support note
 
 families:
