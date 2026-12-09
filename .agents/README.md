@@ -5,7 +5,8 @@
 This directory provides reusable instructions for creating and validating
 inference snaps. **Skills** describe how to perform a task and include any
 supporting files. **Agents** define the specialized roles that execute the
-pipeline stages and return reports to the orchestrator.
+pipeline stages and return reports to the orchebstrator.
+Skills and Agents included here are not meant to be used to develop `modelctl` or write `docs` for it.
 
 The five directories in [`skills/`](./skills/) provide:
 
