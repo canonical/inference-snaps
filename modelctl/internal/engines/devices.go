@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Masterminds/semver/v3"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/constants"
 )
 
 func (devices Devices) validate() error {
@@ -57,6 +58,7 @@ func (device Device) validateGpu() error {
 		"VRam",
 		"Microarchitecture",
 		"ComputeCapability",
+		"DriverVersion",
 	}
 
 	err := device.validateBus(extraFields)
@@ -67,6 +69,20 @@ func (device Device) validateGpu() error {
 	if device.ComputeCapability != nil {
 		if _, err := semver.NewConstraint(*device.ComputeCapability); err != nil {
 			return fmt.Errorf("compute-capability: invalid constraint %q: %v", *device.ComputeCapability, err)
+		}
+	}
+
+	if device.DriverVersion != nil {
+		if device.VendorId == nil {
+			return fmt.Errorf("driver-version: missing vendor ID")
+		}
+		switch *device.VendorId {
+		case constants.PciVendorNvidia:
+			if err := ValidateDriverBranchConstraint(*device.DriverVersion); err != nil {
+				return fmt.Errorf("driver-version: invalid constraint %q: %w", *device.DriverVersion, err)
+			}
+		default:
+			return fmt.Errorf("driver-version: unsupported vendor: 0x%04x", *device.VendorId)
 		}
 	}
 

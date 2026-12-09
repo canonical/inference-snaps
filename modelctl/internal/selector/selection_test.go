@@ -3,9 +3,12 @@ package selector
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
+	"github.com/canonical/lscompute/pkg/machine"
+	"github.com/canonical/lscompute/pkg/machine/device/pci"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -105,6 +108,65 @@ func TestTopEngine(t *testing.T) {
 				t.Errorf("Top engine name: %s, expected: %s", topEngine.Name, testSet.topEngine)
 			}
 		})
+	}
+}
+
+func TestDriverVersionSelection(t *testing.T) {
+	m := &machine.Machine{PCIDevices: []pci.Device{
+		{Slot: "old", DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{
+			"vram": uint64(16_000_000_000), "nvidia-driver-version": "570.0.0",
+		}},
+		{Slot: "new", DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{
+			"vram": uint64(4_000_000_000), "nvidia-driver-version": "580.95.05",
+		}},
+	}}
+
+	for _, group := range []string{"allof", "anyof"} {
+		t.Run(group, func(t *testing.T) {
+			data := fmt.Sprintf("devices:\n  %s:\n    - type: gpu\n      vram: 8G\n      driver-version: '>=580'\n", group)
+			var manifest engines.Manifest
+			if err := yaml.Unmarshal([]byte(data), &manifest); err != nil {
+				t.Fatal(err)
+			}
+			scored, err := ScoreEngines(m, []engines.Manifest{manifest})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if scored[0].CompatibilityReport.CompatibleDevices || scored[0].Score != 0 {
+				t.Fatal("properties from different GPUs must not satisfy one device requirement")
+			}
+			devices := scored[0].Devices.Anyof
+			if group == "allof" {
+				devices = scored[0].Devices.Allof
+			}
+			if !strings.Contains(strings.Join(devices[0].CompatibilityIssues, ", "), "driver-version") {
+				t.Fatalf("driver incompatibility not reported: %v", devices[0].CompatibilityIssues)
+			}
+
+			m.PCIDevices[1].AdditionalProperties["vram"] = uint64(16_000_000_000)
+			scored, err = ScoreEngines(m, []engines.Manifest{manifest})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !scored[0].CompatibilityReport.CompatibleDevices || scored[0].Score == 0 {
+				t.Fatal("GPU satisfying both requirements should be compatible")
+			}
+			m.PCIDevices[1].AdditionalProperties["vram"] = uint64(4_000_000_000)
+		})
+	}
+
+	constraint := ">=580"
+	vram := "8G"
+	fallback := engines.Manifest{Devices: engines.Devices{Anyof: []engines.Device{
+		{Type: "gpu", DriverVersion: &constraint, VRam: &vram},
+		{Type: "gpu"},
+	}}}
+	scored, err := ScoreEngines(m, []engines.Manifest{fallback})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !scored[0].CompatibilityReport.CompatibleDevices {
+		t.Fatal("anyof should accept a compatible alternative without a driver constraint")
 	}
 }
 
