@@ -18,7 +18,6 @@ var (
 	ErrSystemMemoryUnavailable       = errors.New("system memory information unavailable")
 	ErrNoSuitableGpuDevice           = errors.New("no suitable GPU device found")
 	ErrNoPromptResponse              = errors.New("no response to the prompt could be read")
-	ErrNoCompatibleModel             = errors.New("no compatible model for the selected engine")
 )
 
 func ErrNoCompatibleModelForEngine(engine string) error {
