@@ -58,7 +58,7 @@ Make sure that the engines list in the README is updated with the engines requir
 - Each subagent prompt MUST be self-contained — the subagent has no view of this conversation. Always include:
   1. The user's original request (verbatim).
   2. The pre-flight inputs above.
-  3. All preceding stage reports (verbatim), or `N/A (first stage)`.
+  3. The previous stage's full report (verbatim), or `N/A (first stage)`.
 - The workflow, rules, and output contract are baked into the agent's system prompt; do not restate them in the user prompt.
 - After each stage returns, surface a one-line status to the user and check abort conditions before continuing.
 
@@ -76,14 +76,13 @@ Pre-flight inputs:
   model_id: {...}
   model_url: {HuggingFace resolve URL of the model artifact}
 
-Previous stage reports:
-  {verbatim reports from all preceding stages, or "N/A (first stage)"}
+Previous stage report:
+  {verbatim previous report, or "N/A (first stage)"}
 ```
 
 ## Abort conditions
 
 - Subagent returns without a `pipeline-report` block → STOP and ask the user how to proceed; do not fabricate the missing report.
-- A stage reports a blocker or failure → STOP and report it; do not launch the next stage.
 
 ## Final output to user
 
