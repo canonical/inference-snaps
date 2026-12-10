@@ -11,7 +11,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const noActiveEngineMessage = "No active engine is set. Please set an active engine and try again."
+const (
+	noActiveEngineMessage = "No active engine is set. Please set an active engine and try again"
+	noActiveModelMessage  = "No active model is set. Please set an active model and try again"
+)
 
 type diagnoseCommand struct {
 	*common.Context
@@ -75,7 +78,7 @@ func (cmd *diagnoseCommand) startFallbackServer(address string, diagnosisErr err
 	case errors.Is(diagnosisErr, common.ErrNoActiveEngine):
 		message = noActiveEngineMessage
 	case errors.Is(diagnosisErr, common.ErrNoActiveModel):
-		message = "No active model is set. Please set an active model and try again."
+		message = noActiveModelMessage
 	}
 
 	fmt.Println("Starting fallback server...")
