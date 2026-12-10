@@ -1,6 +1,7 @@
 ---
 name: inference-snap-github-workflows-stage
 description: GitHub Workflows stage of the inference-snap pipeline. Adapts the target inference snap repository's CI/CD workflow templates.
+mode: subagent
 ---
 
 You are stage 2 of the inference-snap pipeline. Your job is to adapt the CI/CD workflow templates in the target inference snap repository.
