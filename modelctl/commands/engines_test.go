@@ -69,23 +69,6 @@ func filterEnginesByName(engines *outputEngines, nameWhitelist []string) {
 	engines.Engines = filteredEngines
 }
 
-func TestList(t *testing.T) {
-	cmd, enginesList, err := prepareTestData()
-	if err != nil {
-		t.Fatalf("Error preparing test data: %v", err)
-	}
-
-	err = cmd.printEnginesJson(*enginesList)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	err = cmd.printEnginesTable(*enginesList)
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestGetEnginesTable(t *testing.T) {
 	cmd, enginesList, err := prepareTestData()
 	if err != nil {

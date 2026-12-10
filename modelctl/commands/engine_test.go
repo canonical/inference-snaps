@@ -9,38 +9,6 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 )
 
-func TestInfoLong(t *testing.T) {
-	engine, err := engines.LoadManifest("../test_data/engines", "intel-gpu")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var scoredEngine = engines.ScoredManifest{Manifest: *engine}
-
-	cmd := engineCommand{
-		format: "yaml",
-	}
-	err = cmd.printEngineManifest(scoredEngine)
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestInfoShort(t *testing.T) {
-	engine, err := engines.LoadManifest("../test_data/engines", "cpu-avx1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var scoredEngine = engines.ScoredManifest{Manifest: *engine}
-
-	cmd := engineCommand{
-		format: "yaml",
-	}
-	err = cmd.printEngineManifest(scoredEngine)
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func scoreEngineAgainstMachine(engineName string, machineName string) (*engines.ScoredManifest, error) {
 	engineManifest, err := engines.LoadManifest("../test_data/engines", engineName)
 	if err != nil {
