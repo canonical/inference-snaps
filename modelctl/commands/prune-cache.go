@@ -163,7 +163,7 @@ func (cmd *pruneCacheCommand) printComponentsAndConfirm(componentsToRemove []str
 	for _, componentName := range componentsToRemove {
 		componentLine := componentName
 		if size, ok := componentSizes[componentName]; ok {
-			componentLine += fmt.Sprintf(" (%s)", utils.FmtBytes(uint64(size)))
+			componentLine += fmt.Sprintf(" (%s)", utils.FmtBytesShort(uint64(size)))
 		}
 
 		fmt.Printf("- %s\n", componentLine)
