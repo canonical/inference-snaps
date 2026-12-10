@@ -475,13 +475,13 @@ func (cmd *useEngineCommand) printScoredModels(scoredModels []models.ScoredManif
 func (cmd *useEngineCommand) modelVerboseIncompatibilityReasons(report models.CompatibilityReport) []string {
 	var reasons []string
 	if report.RequiredMemory > report.TotalMemory {
-		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s", utils.FmtBytes(report.RequiredMemory), utils.FmtBytes(report.TotalMemory)))
+		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s", utils.FmtBytesShort(report.RequiredMemory), utils.FmtBytesShort(report.TotalMemory)))
 	}
 	if report.RequiredVram > report.TotalVram {
-		reasons = append(reasons, fmt.Sprintf("requires %s VRAM, has %s", utils.FmtBytes(report.RequiredVram), utils.FmtBytes(report.TotalVram)))
+		reasons = append(reasons, fmt.Sprintf("requires %s VRAM, has %s", utils.FmtBytesShort(report.RequiredVram), utils.FmtBytesShort(report.TotalVram)))
 	}
 	if !report.CompatibleDisk {
-		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytes(report.RequiredDiskSpace), utils.FmtBytes(report.AvailableDiskSpace)))
+		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytesShort(report.RequiredDiskSpace), utils.FmtBytesShort(report.AvailableDiskSpace)))
 	}
 	return reasons
 }
@@ -489,10 +489,10 @@ func (cmd *useEngineCommand) modelVerboseIncompatibilityReasons(report models.Co
 func (cmd *useEngineCommand) engineVerboseIncompatibilityReasons(report engines.CompatibilityReport) []string {
 	var reasons []string
 	if !report.CompatibleMemory {
-		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s (RAM + swap)", utils.FmtBytes(report.RequiredMemory), utils.FmtBytes(report.TotalRAM+report.TotalSwap)))
+		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s (RAM + swap)", utils.FmtBytesShort(report.RequiredMemory), utils.FmtBytesShort(report.TotalRAM+report.TotalSwap)))
 	}
 	if !report.CompatibleDisk {
-		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytes(report.RequiredDiskSpace), utils.FmtBytes(report.AvailableDiskSpace)))
+		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytesShort(report.RequiredDiskSpace), utils.FmtBytesShort(report.AvailableDiskSpace)))
 	}
 	if !report.CompatibleDevices {
 		reasons = append(reasons, "required device not found")

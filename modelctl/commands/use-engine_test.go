@@ -305,13 +305,13 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	//
 	// Selecting a compatible model:
 	// ✘ 30m-q4-k-m-gguf:
-	//   - requires 1024.0KiB memory, has 1024
-	//   - requires 1024.0KiB disk space, has 0
+	//   - requires 1M memory, has 1K
+	//   - requires 1M disk space, has 0
 	// ✘ 26b-q4-k-m-gguf:
-	//   - requires 8.0GiB memory, has 1024
+	//   - requires 8G memory, has 1K
 	// ✘ 30b-a3b-q4-k-m-gguf:
-	//   - requires 5.9TiB memory, has 1024
-	//   - requires 5.9TiB disk space, has 0
+	//   - requires 5.9T memory, has 1K
+	//   - requires 5.9T disk space, has 0
 	//
 	// Engine changed to "cpu".
 	// [mock] Restarting all services
@@ -365,13 +365,13 @@ func ExampleUseEngine_printIncompatibleModels() {
 	// Output:
 	// Selecting a compatible model:
 	// ✘ 30m-q4-k-m-gguf:
-	//   - requires 1024.0KiB memory, has 1024
-	//   - requires 1024.0KiB disk space, has 0
+	//   - requires 1M memory, has 1K
+	//   - requires 1M disk space, has 0
 	// ✘ 26b-q4-k-m-gguf:
-	//   - requires 8.0GiB memory, has 1024
+	//   - requires 8G memory, has 1K
 	// ✘ 30b-a3b-q4-k-m-gguf:
-	//   - requires 5.9TiB memory, has 1024
-	//   - requires 5.9TiB disk space, has 0
+	//   - requires 5.9T memory, has 1K
+	//   - requires 5.9T disk space, has 0
 	//
 	// Engine changed to "cpu".
 	// [mock] Restarting all services
