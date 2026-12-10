@@ -7,17 +7,15 @@ description: Build, install, and runtime-verify an inference snap, including eng
 
 ## Purpose
 
-Execute end-to-end verification that the snap builds, installs, starts, and serves prompts correctly.
+## Host prerequisites (check before building only if harness is running inside a workshop)
 
-## Host prerequisites (check before building)
-
-`snapcraft pack --destructive-mode` builds directly on the host, so verify these
-first and stop-and-report anything missing rather than silently degrading:
+`snapcraft pack --destructive-mode` is used when the harness runs inside a workshop.
+It builds directly on the host, so verify these first and stop-and-report anything missing rather than silently degrading:
 
 - **OS:** Ubuntu matching the snap `base` (e.g. `core24` ⇒ noble 24.04).
 - **Tools:** `snapcraft`, `snapd` active, `make`, `cmake`, `build-essential`,
   `git`, plus smoke-test deps `curl`, `jq`, `ss` (iproute2). Install any missing.
-- **Root:** `--destructive-mode` installs build-packages, so run it under `sudo`.
+- **Root:** if inside a workshop`--destructive-mode` installs build-packages, so run it under `sudo`.
 - **Disk:** compute the summed size of the model + all model parts/runtime components
   and require that much free space **on the filesystem backing
   `/var/lib/snapd/snaps`** (where `snap install` copies artifacts), not just the
@@ -57,7 +55,8 @@ with the exact filename the `model.yaml` layout expects.
 ## Required Workflow
 
 1. Build and pack:
-   - Run: snapcraft pack --destructive-mode
+   - Run: snapcraft pack
+      - If harness is running inside a workshop, run snapcraft pack --destructive-mode
    - Do not use any other command to build or pack the snap, as it may not produce the expected artifacts.
 2. Install artifacts:
    - Run: sudo snap install *.snap *.comp --dangerous
