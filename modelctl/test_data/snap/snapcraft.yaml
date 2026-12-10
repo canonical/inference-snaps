@@ -132,7 +132,7 @@ parts:
   # Required for Intel GPU vRAM lookup with clinfo
   cli-intel-opencl-icd:
     source: https://github.com/canonical/intel-compute-runtime-bundle.git
-    source-tag: 26.22.38646.4
+    source-tag: 26.44.40734.8
     plugin: make
     make-parameters:
       - BUNDLE=intel-opencl-icd
