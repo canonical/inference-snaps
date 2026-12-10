@@ -99,8 +99,7 @@ parts:
   cli-dependencies:
     plugin: nil
     stage-packages:
-      - on amd64:
-        - clinfo # used for Intel GPU vRAM detection. It depends on intel-opencl-icd
+      - clinfo # used for Intel GPU vRAM detection. It depends on intel-opencl-icd
 
   # PCI ID database downloaded at build time for friendly device name lookups.
   cli-pci-ids:
