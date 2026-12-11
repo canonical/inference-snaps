@@ -11,17 +11,19 @@ Use `--help` or `-h` to list the commands available in your snap or to see the o
 Use `--verbose` or `-v` to enable verbose logging.
 
 ```shell
-gemma3 --help
-gemma3 use-engine --help
+<inference-snap> --help
+<inference-snap> use-engine --help
 ```
+
+Use `snap start`, `snap stop`, or `snap restart` with the snap name to manage the service.
+To view its logs, run `snap logs <inference-snap>`.
 
 ## Basic commands
 
 ### `status`
 
 Show the active engine and model, service status, available endpoints, and notices.
-The default output is YAML.
-Use `--format=json` for JSON or `--wait-for-components` to wait for engine components to finish installing before reporting status.
+Use `--format` to choose `yaml` (default) or `json`.
 
 ```shell
 <inference-snap> status
@@ -81,8 +83,8 @@ sudo <inference-snap> unset <key>
 ### `engines`
 
 List the available engines and their compatibility with the host.
-The default table marks the active engine with an asterisk (`*`).
-Use `--format=json` for JSON.
+Use `--format` to choose `table` (default) or `json`.
+The table marks the active engine with an asterisk (`*`).
 
 ```shell
 <inference-snap> engines
@@ -93,8 +95,7 @@ Use `--format=json` for JSON.
 ### `engine`
 
 Show details of the active engine, or specify an engine to inspect its supported devices, configuration, and compatibility.
-The default output is YAML.
-Use `--format=json` for JSON.
+Use `--format` to choose `yaml` (default) or `json`.
 
 ```shell
 <inference-snap> engine [<engine>]
@@ -119,8 +120,8 @@ Use `--assume-yes` to accept prompts or `--no-restart` to defer restarting.
 
 List the models supported by the active engine.
 Use `--all` to include models supported by other engines.
-The default table marks the active model with an asterisk (`*`).
-Use `--format=json` for JSON.
+Use `--format` to choose `table` (default) or `json`.
+The table marks the active model with an asterisk (`*`).
 
 ```shell
 <inference-snap> models
@@ -129,8 +130,7 @@ Use `--format=json` for JSON.
 ### `model`
 
 Show details of the active model, or specify a model by name or alias.
-The default output is YAML.
-Use `--format=json` for JSON.
+Use `--format` to choose `yaml` (default) or `json`.
 
 ```shell
 <inference-snap> model [<model>]
@@ -153,8 +153,7 @@ sudo <inference-snap> use-model <model>
 ### `machine`
 
 Show the host's hardware and compute resources.
-The default output is YAML.
-Use `--format=json` for JSON.
+Use `--format` to choose `yaml` (default) or `json`.
 
 ```shell
 <inference-snap> machine
@@ -173,8 +172,7 @@ sudo <inference-snap> prune-cache
 ### `version`
 
 Show the snap and CLI versions.
-The default output is YAML.
-Use `--format=json` for JSON.
+Use `--format` to choose `yaml` (default) or `json`.
 
 ```shell
 <inference-snap> version
