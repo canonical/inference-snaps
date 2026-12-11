@@ -1,8 +1,10 @@
 package common
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,6 +131,8 @@ servers:
 		ModelsDir:   modelsDir,
 		Cache:       cache,
 		Config:      storage.NewMockConfig(),
+		Stdout:      io.Discard,
+		Stderr:      io.Discard,
 	}
 }
 
@@ -458,13 +462,18 @@ func TestUnsetEngineConfigUnsetError(t *testing.T) {
 
 func TestUnsetEngineConfigMissingManifestVerbose(t *testing.T) {
 	// When the manifest is missing and Verbose=true, a warning is printed but nil is returned
+	var stderr bytes.Buffer
 	ctx := &Context{
 		EnginesDir: t.TempDir(),
 		Config:     storage.NewMockConfig(),
 		Verbose:    true,
+		Stderr:     &stderr,
 	}
 	if err := UnsetEngineConfig("missing-engine", true, ctx); err != nil {
 		t.Fatalf("expected nil for missing manifest, got: %v", err)
+	}
+	if !strings.Contains(stderr.String(), `Warning: previously active engine "missing-engine" not found`) {
+		t.Errorf("expected missing manifest warning, got %q", stderr.String())
 	}
 }
 
@@ -668,6 +677,8 @@ func TestLoadEngineEnvironmentVerboseWarningOnCleanupError(t *testing.T) {
 		"",
 	)
 	ctx.Verbose = true
+	var stderr bytes.Buffer
+	ctx.Stderr = &stderr
 
 	clean, err := LoadEngineEnvironment(ctx)
 	// Load must fail (can't create symlink over a regular file)
@@ -677,6 +688,9 @@ func TestLoadEngineEnvironmentVerboseWarningOnCleanupError(t *testing.T) {
 	// Cleanup func must be nil on error
 	if clean != nil {
 		t.Error("expected nil cleanup func")
+	}
+	if !strings.Contains(stderr.String(), "Warning: failed to unload engine environment after load error") {
+		t.Errorf("expected cleanup warning, got %q", stderr.String())
 	}
 }
 
@@ -689,6 +703,8 @@ func TestLoadEngineEnvironmentCleanupFuncVerboseWarning(t *testing.T) {
 		"",
 	)
 	ctx.Verbose = true
+	var stderr bytes.Buffer
+	ctx.Stderr = &stderr
 
 	clean, err := LoadEngineEnvironment(ctx)
 	if err != nil {
@@ -705,6 +721,9 @@ func TestLoadEngineEnvironmentCleanupFuncVerboseWarning(t *testing.T) {
 
 	// cleanup func must not panic; it only prints a warning to stderr
 	clean()
+	if !strings.Contains(stderr.String(), "Warning: failed to unload engine environment") {
+		t.Errorf("expected cleanup warning, got %q", stderr.String())
+	}
 }
 
 // ---- ScoreEngines ----
@@ -842,14 +861,21 @@ func TestScoreEnginesWithSpinnerVerboseWarnings(t *testing.T) {
 		return []engines.ScoredManifest{}, nil
 	}
 
+	var stderr bytes.Buffer
 	ctx := &Context{
 		EnginesDir: t.TempDir(),
 		Config:     storage.NewMockConfig(),
 		Cache:      storage.NewMockCache(),
 		Verbose:    true,
+		Stderr:     &stderr,
 	}
 	_, _, err := ScoreEnginesWithSpinner(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	for _, want := range []string{"Warning: warning1\n", "Warning: warning2\n"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Errorf("expected %q in stderr, got %q", want, stderr.String())
+		}
 	}
 }

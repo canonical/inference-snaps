@@ -3,10 +3,17 @@ version: "2"
 linters:
   default: standard
   enable:
+    - forbidigo
     - misspell
     - revive
     - unconvert
   settings:
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: write to an injected writer, such as Context.OutOrStdout() or cobra's cmd.OutOrStdout()
+        - pattern: ^os\.(Stdout|Stderr)$
+          msg: write to an injected writer, such as Context.ErrOrStderr() or cobra's cmd.ErrOrStderr()
     revive:
       enable-default-rules: true
       rules:
@@ -14,6 +21,17 @@ linters:
           disabled: true
         - name: package-comments
           disabled: true
+
+  exclusions:
+    rules:
+      - linters:
+          - forbidigo
+        path: _test\.go$
+      # Command files that have not been migrated to injected writers yet.
+      # Remove entries as the files are migrated.
+      - linters:
+          - forbidigo
+        path: ^(main\.go|internal/snap/mock_snap\.go|commands/(debug/.*|engine|engines|get|machine|model|models|run|serve-webui|status|use-model|version)\.go)$
 
 formatters:
   enable:

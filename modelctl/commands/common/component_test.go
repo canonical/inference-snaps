@@ -1,7 +1,9 @@
 package common
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -168,6 +170,8 @@ func makeTestCtx(t *testing.T, dirs testDirs, engine, model string) *Context {
 		RuntimesDir: dirs.runtimesDir,
 		ModelsDir:   dirs.modelsDir,
 		Cache:       cache,
+		Stdout:      io.Discard,
+		Stderr:      io.Discard,
 	}
 }
 
@@ -196,9 +200,14 @@ func TestWaitForComponentsWithTimeoutAndInterval(t *testing.T) {
 		// No component directories created.
 
 		ctx := makeTestCtx(t, dirs, "test-engine", "test-model")
+		var stderr bytes.Buffer
+		ctx.Stderr = &stderr
 		err := waitForComponentsWithTimeoutAndInterval(ctx, 1*time.Millisecond, 1*time.Millisecond)
 		if err == nil {
 			t.Fatal("expected timeout error, got nil")
+		}
+		if !strings.Contains(stderr.String(), "Waiting for required snap components:") {
+			t.Errorf("expected waiting message on stderr, got %q", stderr.String())
 		}
 		if !strings.Contains(err.Error(), "timeout") {
 			t.Errorf("expected error message to contain 'timeout', got: %v", err)
@@ -474,8 +483,10 @@ func TestInstallMissingComponentsConfirmation(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			installed := false
+			var stdout bytes.Buffer
 			ctx := &Context{
 				RuntimesDir: dirs.runtimesDir,
+				Stdout:      &stdout,
 				Snap: snap.MockWithInstall(func(_ string) error {
 					installed = true
 					return nil
@@ -494,6 +505,12 @@ func TestInstallMissingComponentsConfirmation(t *testing.T) {
 			if installed != tc.wantInstalled {
 				t.Errorf("expected installed=%v, got %v", tc.wantInstalled, installed)
 			}
+			if !strings.Contains(stdout.String(), "Need to install the following components:") {
+				t.Errorf("expected component list in output, got %q", stdout.String())
+			}
+			if tc.wantCancelled != strings.Contains(stdout.String(), "Cancelled. No changes applied.") {
+				t.Errorf("unexpected cancellation message state (cancelled=%v) in output %q", tc.wantCancelled, stdout.String())
+			}
 		})
 	}
 }
@@ -509,6 +526,8 @@ func TestInstallComponents(t *testing.T) {
 			ModelsDir:   dirs.modelsDir,
 			Cache:       storage.NewMockCache(),
 			Snap:        s,
+			Stdout:      io.Discard,
+			Stderr:      io.Discard,
 		}
 	}
 

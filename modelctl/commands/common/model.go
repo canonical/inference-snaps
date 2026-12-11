@@ -2,7 +2,6 @@ package common
 
 import (
 	"fmt"
-	"os"
 	"slices"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/constants"
@@ -301,7 +300,7 @@ func ScoreModels(ctx *Context, modelOptions []string, manifests map[string]model
 	componentSizes, err := snap_store.ComponentSizes()
 	if err != nil {
 		if ctx.Verbose {
-			fmt.Fprintf(os.Stderr, "Warning: unable to query component sizes: %v\n", err)
+			fmt.Fprintf(ctx.ErrOrStderr(), "Warning: unable to query component sizes: %v\n", err)
 		}
 		componentSizes = nil
 	}

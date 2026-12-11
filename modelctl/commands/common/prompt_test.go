@@ -37,7 +37,7 @@ func printToStdout(a ...any) {
 
 func ExamplePromptYN_defaultYes() {
 	withStdin("\n", func() {
-		printToStdout(PromptYN("Proceed?", true))
+		printToStdout(PromptYN(os.Stdout, "Proceed?", true))
 	})
 
 	// Output:
@@ -46,7 +46,7 @@ func ExamplePromptYN_defaultYes() {
 
 func ExamplePromptYN_invalidThenNo() {
 	withStdin("maybe\nn\n", func() {
-		printToStdout(PromptYN("Proceed?", true))
+		printToStdout(PromptYN(os.Stdout, "Proceed?", true))
 	})
 
 	// Output:
@@ -56,7 +56,7 @@ func ExamplePromptYN_invalidThenNo() {
 
 func ExamplePromptYN_finalLineWithoutNewline() {
 	withStdin("y", func() {
-		printToStdout(PromptYN("Proceed?", false))
+		printToStdout(PromptYN(os.Stdout, "Proceed?", false))
 	})
 
 	// Output:
@@ -65,8 +65,8 @@ func ExamplePromptYN_finalLineWithoutNewline() {
 
 func ExamplePromptYN_twoAnswersInOnePipe() {
 	withStdin("y\nn\n", func() {
-		printToStdout(PromptYN("Install?", true))
-		printToStdout(PromptYN("Restart?", true))
+		printToStdout(PromptYN(os.Stdout, "Install?", true))
+		printToStdout(PromptYN(os.Stdout, "Restart?", true))
 	})
 
 	// Output:
@@ -76,8 +76,8 @@ func ExamplePromptYN_twoAnswersInOnePipe() {
 
 func ExamplePromptlnEnter_afterPromptYN() {
 	withStdin("n\n\n", func() {
-		printToStdout(PromptYN("Proceed?", true))
-		printToStdout(PromptlnEnter("continue"))
+		printToStdout(PromptYN(os.Stdout, "Proceed?", true))
+		printToStdout(PromptlnEnter(os.Stdout, "continue"))
 	})
 
 	// Output:
@@ -87,7 +87,7 @@ func ExamplePromptlnEnter_afterPromptYN() {
 
 func ExamplePromptYN_leavesRestOfStdinUnread() {
 	withStdin("y\nrest\n", func() {
-		printToStdout(PromptYN("Proceed?", true))
+		printToStdout(PromptYN(os.Stdout, "Proceed?", true))
 		rest, err := io.ReadAll(os.Stdin)
 		fmt.Printf("-> %q %v\n", rest, err)
 	})
@@ -112,7 +112,7 @@ func TestPromptYNWithoutResponse(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			withStdin(tc.stdin, func() {
-				answer, err := PromptYN("Proceed?", tc.defaultResponse)
+				answer, err := PromptYN(io.Discard, "Proceed?", tc.defaultResponse)
 				if !errors.Is(err, ErrNoPromptResponse) {
 					t.Errorf("expected %q, got: %v", ErrNoPromptResponse, err)
 				}
@@ -135,7 +135,7 @@ func TestPromptYNWithoutResponse(t *testing.T) {
 		os.Stdin = r
 		t.Cleanup(func() { os.Stdin = originalStdin })
 
-		if _, err := PromptYN("Proceed?", true); !errors.Is(err, ErrNoPromptResponse) {
+		if _, err := PromptYN(io.Discard, "Proceed?", true); !errors.Is(err, ErrNoPromptResponse) {
 			t.Errorf("expected %q, got: %v", ErrNoPromptResponse, err)
 		}
 	})
@@ -143,7 +143,7 @@ func TestPromptYNWithoutResponse(t *testing.T) {
 
 func ExamplePromptlnEnter() {
 	withStdin("\n", func() {
-		printToStdout(PromptlnEnter("continue"))
+		printToStdout(PromptlnEnter(os.Stdout, "continue"))
 	})
 
 	// Output:
@@ -181,7 +181,7 @@ func ExamplePromptRestartToApplyChanges_assumeYes() {
 
 func TestPromptRestartToApplyChangesWithoutResponse(t *testing.T) {
 	withStdin("", func() {
-		err := PromptRestartToApplyChanges(&Context{Snap: snap.Mock()}, false)
+		err := PromptRestartToApplyChanges(&Context{Snap: snap.Mock(), Stdout: io.Discard}, false)
 		if !errors.Is(err, ErrNoPromptResponse) {
 			t.Errorf("expected %q, got: %v", ErrNoPromptResponse, err)
 		}

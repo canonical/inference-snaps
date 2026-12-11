@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"syscall"
 	"time"
@@ -30,6 +31,16 @@ type chatClient struct {
 	verbose   bool
 
 	oaiClient openai.Client
+
+	// out receives chat output. When nil, os.Stdout is used.
+	out io.Writer
+}
+
+func (c *chatClient) stdout() io.Writer {
+	if c.out != nil {
+		return c.out
+	}
+	return os.Stdout //nolint:forbidigo // default when no writer is injected
 }
 
 func ChatClient(baseUrl string, modelName string, verbose bool) *chatClient {
@@ -46,14 +57,14 @@ func ChatClient(baseUrl string, modelName string, verbose bool) *chatClient {
 
 func (c *chatClient) Start() error {
 
-	fmt.Printf("Using server at %v\n", c.baseUrl)
+	fmt.Fprintf(c.stdout(), "Using server at %v\n", c.baseUrl)
 
 	err := c.WaitChatServerReady()
 	if err != nil {
 		return err
 	}
 
-	fmt.Println("Type your prompt, then ENTER to submit. CTRL-C to quit.")
+	fmt.Fprintln(c.stdout(), "Type your prompt, then ENTER to submit. CTRL-C to quit.")
 
 	rl, err := readline.NewEx(&readline.Config{
 		Prompt:            color.RedString("» "),
@@ -104,7 +115,7 @@ func (c *chatClient) Start() error {
 			}
 		}
 	}
-	fmt.Println("Closing chat")
+	fmt.Fprintln(c.stdout(), "Closing chat")
 
 	return nil
 }
@@ -123,7 +134,7 @@ func (c *chatClient) WaitChatServerReady() error {
 		}
 	}
 	if c.verbose {
-		fmt.Printf("Using model %v\n", c.modelName)
+		fmt.Fprintf(c.stdout(), "Using model %v\n", c.modelName)
 	}
 
 	// Check if server is ready to accept chat completion requests
@@ -279,7 +290,7 @@ func (c *chatClient) handlePrompt(params openai.ChatCompletionNewParams, prompt 
 	paramDebugString, _ := json.Marshal(params)
 
 	if c.verbose {
-		fmt.Printf("Sending request: %s\n", paramDebugString)
+		fmt.Fprintf(c.stdout(), "Sending request: %s\n", paramDebugString)
 	}
 
 	stopProgress := StartProgressSpinner("Waiting for a response")
@@ -295,7 +306,7 @@ func (c *chatClient) handlePrompt(params openai.ChatCompletionNewParams, prompt 
 	if appendParam != nil {
 		params.Messages = append(params.Messages, *appendParam)
 	}
-	fmt.Println()
+	fmt.Fprintln(c.stdout())
 
 	return params, nil
 }
@@ -316,11 +327,11 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 
 		// if using tool calls
 		if tool, ok := acc.JustFinishedToolCall(); ok {
-			fmt.Printf("Tool call stream finished %d: %s %s", tool.Index, tool.Name, tool.Arguments)
+			fmt.Fprintf(c.stdout(), "Tool call stream finished %d: %s %s", tool.Index, tool.Name, tool.Arguments)
 		}
 
 		if refusal, ok := acc.JustFinishedRefusal(); ok {
-			fmt.Printf("Refusal stream finished: %s", refusal)
+			fmt.Fprintf(c.stdout(), "Refusal stream finished: %s", refusal)
 		}
 
 		// Print chunks as they are received
@@ -342,16 +353,16 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 			// Print thinking
 			if reasoningChunk != "" {
 				thinking = true
-				fmt.Printf("%s", color.BlueString(reasoningChunk))
+				fmt.Fprintf(c.stdout(), "%s", color.BlueString(reasoningChunk))
 			}
 			// If the response has main content, but we were printing reasoning, add a new line to split them
 			if thinking && contentChunk != "" {
 				thinking = false
-				fmt.Print("\n\n")
+				fmt.Fprint(c.stdout(), "\n\n")
 			}
 
 			// Main response
-			fmt.Printf("%s", contentChunk)
+			fmt.Fprintf(c.stdout(), "%s", contentChunk)
 		}
 	}
 
@@ -360,7 +371,7 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 			return nil, fmt.Errorf("connection refused\n\n%s",
 				SuggestServerLogs())
 		} else if errors.Is(err, io.ErrUnexpectedEOF) {
-			fmt.Println() // break the line after incomplete stream
+			fmt.Fprintln(c.stdout()) // break the line after incomplete stream
 			return nil, fmt.Errorf("connection closed by server\n\n%s",
 				SuggestServerLogs())
 		}

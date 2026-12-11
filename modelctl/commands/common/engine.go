@@ -158,7 +158,7 @@ func LoadEngineEnvironment(ctx *Context) (func(), error) {
 	if err = loadEngineEnvironmentFromSettings(engineSettings); err != nil {
 		// Clean up any symlinks that were partially created before the failure
 		if cleanErr := unloadEngineEnvironmentFromSettings(engineSettings); cleanErr != nil && ctx.Verbose {
-			fmt.Fprintf(os.Stderr, "Warning: failed to unload engine environment after load error: %v\n", cleanErr)
+			fmt.Fprintf(ctx.ErrOrStderr(), "Warning: failed to unload engine environment after load error: %v\n", cleanErr)
 		}
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func LoadEngineEnvironment(ctx *Context) (func(), error) {
 	return func() {
 		if err := unloadEngineEnvironmentFromSettings(engineSettings); err != nil {
 			if ctx.Verbose {
-				fmt.Fprintf(os.Stderr, "Warning: failed to unload engine environment: %v\n", err)
+				fmt.Fprintf(ctx.ErrOrStderr(), "Warning: failed to unload engine environment: %v\n", err)
 			}
 		}
 	}, nil
@@ -198,7 +198,7 @@ func UnsetEngineConfig(engineName string, unsetUserOverrides bool, ctx *Context)
 				// TODO: remove this when implementing per-engine configuration
 				// We can't know what user overrides were set if the manifest is missing
 				if ctx.Verbose {
-					fmt.Fprintf(os.Stderr, "Warning: previously active engine %q not found; skipping user configuration cleanup.\n", engineName)
+					fmt.Fprintf(ctx.ErrOrStderr(), "Warning: previously active engine %q not found; skipping user configuration cleanup.\n", engineName)
 				}
 				return nil
 			}
@@ -255,7 +255,7 @@ func ScoreEnginesWithSpinner(ctx *Context) ([]engines.ScoredManifest, *machine.M
 
 	if len(warnings) > 0 && ctx.Verbose {
 		for _, warning := range warnings {
-			fmt.Fprintf(os.Stderr, "Warning: %s\n", warning)
+			fmt.Fprintf(ctx.ErrOrStderr(), "Warning: %s\n", warning)
 		}
 	}
 

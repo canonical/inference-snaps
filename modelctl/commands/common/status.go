@@ -3,7 +3,6 @@ package common
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector"
@@ -36,7 +35,7 @@ func SnapStatus(ctx *Context) (*Status, error) {
 	}
 	engineNotices, err := findBetterEngines(ctx, activeEngine)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: unable to check for better engines: %v\n", err)
+		fmt.Fprintf(ctx.ErrOrStderr(), "Warning: unable to check for better engines: %v\n", err)
 	} else {
 		notices = append(notices, engineNotices...)
 	}
@@ -116,7 +115,7 @@ func findBetterEngines(ctx *Context, activeEngine string) ([]string, error) {
 	scored, _, warnings, err := ScoreEngines(ctx)
 	if ctx.Verbose {
 		for _, warning := range warnings {
-			fmt.Fprintf(os.Stderr, "Warning: %s\n", warning)
+			fmt.Fprintf(ctx.ErrOrStderr(), "Warning: %s\n", warning)
 		}
 	}
 	if err != nil {

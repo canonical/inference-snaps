@@ -69,8 +69,8 @@ func (cmd *webUiCommand) run(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	fmt.Printf("Web UI is available at %s\n", url)
-	if common.PromptlnEnter("open it in your browser") {
+	fmt.Fprintf(cmd.OutOrStdout(), "Web UI is available at %s\n", url)
+	if common.PromptlnEnter(cmd.OutOrStdout(), "open it in your browser") {
 		// Use desktop portal to open URL in default browser
 		err = exec.Command("xdg-open", url).Start()
 		if err != nil {
