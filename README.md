@@ -58,6 +58,7 @@ gemma4 chat
 | Qwen 3.5 | text, vision | `snap install qwen3-5` | [repo](https://github.com/canonical/qwen3.5-snap)
 | Qwen 3.6 | text, thinking, vision, tools | `snap install qwen3-6` | [repo](https://github.com/canonical/qwen3.6-snap)
 | Qwen 3.8 | text, thinking, vision, tools | `snap install qwen3-8` | [repo](https://github.com/canonical/qwen3.8-snap)
+| Qwen 4 | text, thinking, vision, tools | `snap install qwen4` | [repo](https://github.com/canonical/qwen4-snap)
 | SmolLM2 | text | `snap install smollm2` | [repo](https://github.com/canonical/smollm2-snap)
 
 More open source models are coming soon.
