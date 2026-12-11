@@ -10,13 +10,13 @@ However, you can switch to another engine after installation.
 Use the inference snap CLI to list available engines:
 
 ```shell
-<inference-snap> list-engines
+<inference-snap> engines
 ```
 
 The {spellexception}`COMPAT` column shows the compatibility of each engine with your system:
 
 * `yes`: Compatible and stable
-* `beta`: Compatible but not stable
+* `exptl`: Compatible but experimental
 * `no`: Not compatible
 
 ## Switch to another engine
