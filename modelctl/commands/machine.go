@@ -127,6 +127,7 @@ type PciAdditionalDeviceProperties struct {
 	Microarchitecture string  `json:"microarchitecture,omitempty" yaml:"microarchitecture,omitempty"`
 	Vram              *uint64 `json:"vram" yaml:"vram"`
 	ComputeCapability string  `json:"compute-capability,omitempty" yaml:"compute-capability,omitempty"`
+	DriverVersion     string  `json:"driver-version,omitempty" yaml:"driver-version,omitempty"`
 }
 
 func (a PciAdditionalDeviceProperties) MarshalYAML() (any, error) {
@@ -138,10 +139,12 @@ func (a PciAdditionalDeviceProperties) MarshalYAML() (any, error) {
 		Microarchitecture string `yaml:"microarchitecture,omitempty"`
 		Vram              string `yaml:"vram,omitempty"`
 		ComputeCapability string `yaml:"compute-capability,omitempty"`
+		DriverVersion     string `yaml:"driver-version,omitempty"`
 	}{
 		Microarchitecture: a.Microarchitecture,
 		Vram:              vramOutput,
 		ComputeCapability: a.ComputeCapability,
+		DriverVersion:     a.DriverVersion,
 	}, nil
 }
 
@@ -265,6 +268,9 @@ func newPciAdditionalDeviceProperties(props map[string]any) *PciAdditionalDevice
 	}
 	if v, ok := props["compute-capability"].(string); ok {
 		ap.ComputeCapability = v
+	}
+	if v, ok := props["nvidia-driver-version"].(string); ok {
+		ap.DriverVersion = v
 	}
 	if v, ok := props["vram"]; ok {
 		if v != nil {

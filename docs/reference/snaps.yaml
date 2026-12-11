@@ -13,7 +13,7 @@
 #   description:           Model description
 #   hardware_intro:        Sentence shown above the hardware table
 #   hardware:              Rows of the hardware optimizations table
-#   explore_optimizations: Show the "list-engines/show-engine" note
+#   explore_optimizations: Show the "engines/engine" note
 #   wsl:                   Show the WSL 2 support note
 
 families:
@@ -414,6 +414,28 @@ families:
     explore_optimizations: true
 - name: Qwen
   snaps:
+  - name: Qwen 4
+    anchor: qwen4
+    snap: qwen4
+    source: https://github.com/canonical/qwen4-snap
+    description: |-
+      Qwen 4 is a multimodal instruction-tuned model supporting text, thinking, vision, and tool use.
+      It accepts text and image inputs and generates text output.
+    hardware_intro: 'This inference snap is optimized for the following hardware:'
+    hardware:
+    - arch: amd64
+      optimization: Generic CPU
+      description: Optimized for several x86 CPU variants
+    - arch: arm64
+      optimization: Generic CPU
+      description: Optimized for armv8 and armv9 CPUs
+    - arch: amd64
+      optimization: NVIDIA GPU
+      description: CUDA-enabled GPU acceleration
+    - arch: arm64
+      optimization: NVIDIA GPU
+      description: CUDA-enabled GPU acceleration on arm64 platforms
+    explore_optimizations: true
   - name: Qwen3.8
     anchor: qwen3-8
     snap: qwen3-8
