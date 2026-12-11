@@ -206,9 +206,9 @@ func TestDiagnoseFallbackServer(t *testing.T) {
 					if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
 						t.Fatal(err)
 					}
-					want := "No active engine is set. Please set an active engine and try again."
+					want := "No active engine is set. Please set an active engine and try again"
 					if mode == "no-model" {
-						want = "No active model is set. Please set an active model and try again."
+						want = "No active model is set. Please set an active model and try again"
 					}
 					if response.StatusCode != http.StatusServiceUnavailable || body.Error.Message != want || body.Error.Code != fallbackserver.FailedPreconditionErrorCode {
 						t.Fatalf("unexpected fallback response: status %d, body %+v", response.StatusCode, body)
