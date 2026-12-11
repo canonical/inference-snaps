@@ -21,12 +21,13 @@ type useEngineCommand struct {
 	*common.Context
 
 	// flags
-	auto               bool
-	fix                bool
-	fallback           string
-	assumeYes          bool
-	noRestart          bool
-	considerComponents bool
+	auto                bool
+	fix                 bool
+	fallback            string
+	assumeYes           bool
+	noRestart           bool
+	noInstallComponents bool
+	considerComponents  bool
 }
 
 func UseEngine(ctx *common.Context) *cobra.Command {
@@ -50,6 +51,7 @@ func UseEngine(ctx *common.Context) *cobra.Command {
 	cobraCmd.Flags().StringVar(&cmd.fallback, "fallback", "", "fallback engine to use when hardware information or previously used engine are unavailable (requires --auto or --fix)")
 	cobraCmd.Flags().BoolVar(&cmd.assumeYes, "assume-yes", false, "assume yes for all prompts")
 	cobraCmd.Flags().BoolVar(&cmd.noRestart, "no-restart", false, "do not restart the snap after changing engine")
+	cobraCmd.Flags().BoolVar(&cmd.noInstallComponents, "no-install-components", false, "do not install missing components")
 	cobraCmd.Flags().BoolVar(&cmd.considerComponents, "components", false, "consider pre-installed components (requires --auto)")
 
 	return cobraCmd
@@ -290,13 +292,17 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		}
 	}
 
-	// Check for missing components
-	cancelledByUser, err := common.InstallMissingComponents(cmd.Context, cmd.assumeYes, newEngineManifest, newModelManifest)
-	if err != nil {
-		return fmt.Errorf("installing missing components: %v", err)
-	}
-	if cancelledByUser {
-		return nil
+	// Check for missing components. A caller that installs them itself (an
+	// install hook, or a service that must not block on snapd) passes
+	// --no-install-components and still gets the engine and model selected.
+	if !cmd.noInstallComponents {
+		cancelledByUser, err := common.InstallMissingComponents(cmd.Context, cmd.assumeYes, newEngineManifest, newModelManifest)
+		if err != nil {
+			return fmt.Errorf("installing missing components: %v", err)
+		}
+		if cancelledByUser {
+			return nil
+		}
 	}
 
 	if activeEngineName == newEngineName && activeModelID == newModelID {
@@ -430,8 +436,10 @@ func (cmd *useEngineCommand) fixActiveEngineWithScores(activeEngineName string, 
 	}
 
 	// Make sure all components are correctly installed and engine is configured
-	if _, err = common.InstallMissingComponents(cmd.Context, cmd.assumeYes, engineManifest, modelManifest); err != nil {
-		return fmt.Errorf("installing missing components: %v", err)
+	if !cmd.noInstallComponents {
+		if _, err = common.InstallMissingComponents(cmd.Context, cmd.assumeYes, engineManifest, modelManifest); err != nil {
+			return fmt.Errorf("installing missing components: %v", err)
+		}
 	}
 
 	if err = common.UnsetEngineConfig(activeEngineName, false, cmd.Context); err != nil {
