@@ -196,7 +196,7 @@ func (cmd *useEngineCommand) autoSelectScoredEngine(scoredEngines []engines.Scor
 		// otherwise continue with standard auto selection
 	}
 	if err := cmd.switchEngineWithMachine(selectedEngine.Name, machine); err != nil {
-		return fmt.Errorf("use engine: %s", err)
+		return err
 	}
 
 	return nil
@@ -237,13 +237,14 @@ func (cmd *useEngineCommand) switchEngineWithMachine(engineName string, machine 
 	if len(newEngineManifest.Model.Options) > 0 && machine != nil {
 		var scoredModels []models.ScoredManifest
 		newModelID, scoredModels, err = common.SelectModel(cmd.Context, *newEngineManifest, newModelID, machine)
-		if cmd.auto {
-			fmt.Println()
-			cmd.printScoredModels(scoredModels, newModelID)
-		}
 		if err != nil && err != common.ErrInsufficientDiskSpaceForModel && err != common.ErrInsufficientMemoryForModel && err != common.ErrNoSuitableGpuDevice {
 			return fmt.Errorf("selecting model: %v", err)
 		}
+
+		if cmd.auto {
+			fmt.Println()
+		}
+		cmd.printScoredModels(scoredModels, newModelID)
 	}
 
 	return cmd.switchEngineAndModel(engineName, newModelID)
@@ -301,11 +302,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-			if !cmd.auto {
-				return fmt.Errorf("%s", common.SuggestNoCompatibleModel(newEngineName))
-			} else {
-				fmt.Fprintf(os.Stderr, "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
-			}
+			return cmd.noCompatibleModel(newEngineName)
 		}
 		return nil
 	}
@@ -331,24 +328,15 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		return fmt.Errorf("setting active model: %v", err)
 	}
 
-	// add a newline in two cases, when auto selection is enabled or when no model could be selected and warning is printed
-	if cmd.auto {
-		fmt.Printf("\n")
-	}
+	fmt.Println()
 	fmt.Printf("Engine changed to %q.\n", newEngineName)
 	if newModelID != "" && activeModelID != newModelID {
 		fmt.Printf("Model changed to %q.\n", newModelID)
 	}
 
-	// The engine requires a model but none could be selected. Apply the engine
-	// change but don't restart, and return an error so the command exits
-	// non-zero, prompting the user to select a model manually.
+	// The engine requires a model but none could be selected
 	if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-		if !cmd.auto {
-			return fmt.Errorf("%s", common.SuggestNoCompatibleModel(newEngineName))
-		} else {
-			fmt.Fprintf(os.Stderr, "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
-		}
+		return cmd.noCompatibleModel(newEngineName)
 	}
 
 	// Ask if the user wants to restart
@@ -360,6 +348,17 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	}
 
 	return nil
+}
+
+// noCompatibleModel reports that no model fits the system requirements.
+// When auto selecting it only prints the error so that it doesn't fail at install time (called by the hooks).
+func (cmd *useEngineCommand) noCompatibleModel(engineName string) error {
+	err := common.ErrNoCompatibleModelForEngine(engineName)
+	if cmd.auto {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		return nil
+	}
+	return err
 }
 
 func (cmd *useEngineCommand) fixActiveEngine() error {
@@ -460,14 +459,10 @@ func (cmd *useEngineCommand) printScoredModels(scoredModels []models.ScoredManif
 			}
 			fmt.Println()
 		} else {
-			if cmd.Verbose {
-				fmt.Printf("✘ %s:\n", model.Name)
-				reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
-				for _, reason := range reasons {
-					fmt.Printf("  - %s\n", reason)
-				}
-			} else {
-				fmt.Printf("✘ %s\n", model.Name)
+			fmt.Printf("✘ %s:\n", model.Name)
+			reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
+			for _, reason := range reasons {
+				fmt.Printf("  - %s\n", reason)
 			}
 		}
 	}
