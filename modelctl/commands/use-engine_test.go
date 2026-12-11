@@ -570,6 +570,60 @@ func TestSwitchEngine_withModelID(t *testing.T) {
 	}
 }
 
+func TestSwitchEngine_noInstallComponentsSkipsInstall(t *testing.T) {
+	t.Setenv("SNAP_COMPONENTS", t.TempDir()) // no component installed
+
+	installCalls := 0
+	cmd := newUseEngineCmd()
+	cmd.Snap = snap.MockWithInstall(func(string) error {
+		installCalls++
+		return errors.New("snapd unavailable")
+	})
+	cmd.noInstallComponents = true
+
+	if err := cmd.switchEngineAndModel("cpu", "26b-q4-k-m-gguf"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if installCalls != 0 {
+		t.Errorf("InstallComponent called %d times, want 0", installCalls)
+	}
+	activeEngine, err := cmd.Cache.GetActiveEngine()
+	if err != nil {
+		t.Fatalf("getting active engine: %v", err)
+	}
+	if activeEngine != "cpu" {
+		t.Errorf("active engine = %q, want %q", activeEngine, "cpu")
+	}
+	activeModel, err := cmd.Cache.GetActiveModel()
+	if err != nil {
+		t.Fatalf("getting active model: %v", err)
+	}
+	if activeModel != "26b-q4-k-m-gguf" {
+		t.Errorf("active model = %q, want %q", activeModel, "26b-q4-k-m-gguf")
+	}
+}
+
+// Without --no-install-components the same switch tries to install the missing
+// components, and a snapd failure stops it. This is the behaviour an install
+// hook must not have: from a hook, a component install joins the seed change.
+func TestSwitchEngine_installsComponentsByDefault(t *testing.T) {
+	t.Setenv("SNAP_COMPONENTS", t.TempDir()) // no component installed
+
+	installCalls := 0
+	cmd := newUseEngineCmd()
+	cmd.Snap = snap.MockWithInstall(func(string) error {
+		installCalls++
+		return errors.New("snapd unavailable")
+	})
+
+	if err := cmd.switchEngineAndModel("cpu", "26b-q4-k-m-gguf"); err == nil {
+		t.Fatal("expected an error when the component install fails")
+	}
+	if installCalls == 0 {
+		t.Error("InstallComponent was not called")
+	}
+}
+
 func TestSwitchEngineWithMachine_lowDisk(t *testing.T) {
 	setupSnapComponents(t)
 	cmd := newUseEngineCmd()
