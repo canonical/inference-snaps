@@ -7,15 +7,15 @@ description: Build, install, and runtime-verify an inference snap, including eng
 
 ## Purpose
 
-## Host prerequisites (check before building only if harness is running inside a workshop)
+## Host prerequisites (check before building only if harness is running inside a Workshop container)
 
-`snapcraft pack --destructive-mode` is used when the harness runs inside a workshop.
+`snapcraft pack --destructive-mode` is used when the harness runs inside a Workshop container.
 It builds directly on the host, so verify these first and stop-and-report anything missing rather than silently degrading:
 
 - **OS:** Ubuntu matching the snap `base` (e.g. `core24` ⇒ noble 24.04).
 - **Tools:** `snapcraft`, `snapd` active, `make`, `cmake`, `build-essential`,
   `git`, plus smoke-test deps `curl`, `jq`, `ss` (iproute2). Install any missing.
-- **Root:** if inside a workshop`--destructive-mode` installs build-packages, so run it under `sudo`.
+- **Root:** if inside a Workshop container,`--destructive-mode` installs build-packages, so run it under `sudo`.
 - **Disk:** compute the summed size of the model + all model parts/runtime components
   and require that much free space **on the filesystem backing
   `/var/lib/snapd/snaps`** (where `snap install` copies artifacts), not just the
@@ -23,7 +23,7 @@ It builds directly on the host, so verify these first and stop-and-report anythi
   report that the root FS must be resized (or relocate snapd storage only with
   explicit approval).
 
-  **Approved snapd-storage relocation (workshop containers).** When the
+  **Approved snapd-storage relocation (Workshop container).** When the
   root FS backing `/var/lib/snapd/snaps` is too small but a large volume is
   mounted (typically `/project`), relocate snapd's snap storage there via a
   bind-mount before building. This is the established workaround and keeps
@@ -56,7 +56,7 @@ with the exact filename the `model.yaml` layout expects.
 
 1. Build and pack:
    - Run: snapcraft pack
-      - If harness is running inside a workshop, run snapcraft pack --destructive-mode
+      - If harness is running inside a Workshop container, run snapcraft pack --destructive-mode
    - Do not use any other command to build or pack the snap, as it may not produce the expected artifacts.
 2. Install artifacts:
    - Run: sudo snap install *.snap *.comp --dangerous
