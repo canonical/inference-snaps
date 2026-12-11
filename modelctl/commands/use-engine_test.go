@@ -128,6 +128,40 @@ func ExampleUseEngine_printMemoryIncompatibleModels() {
 	//   - requires 16 VRAM, has 8
 }
 
+type restartTrackingSnap struct {
+	snap.Snap
+	restarts int
+}
+
+func (s *restartTrackingSnap) Restart(...string) error {
+	s.restarts++
+	return nil
+}
+
+func TestUseEngineDoesNotRestartStoppedServer(t *testing.T) {
+	setupSnapComponents(t, "runtime-llama-cpp-cpu", "model-26b-a4b-q4-k-m-gguf", "mmproj-26b-bf16-gguf")
+	server := &restartTrackingSnap{
+		Snap: snap.MockWithServiceStatuses(map[string]string{"server": "inactive"}),
+	}
+	cmd := newUseEngineCmd()
+	cmd.noRestart = false
+	cmd.Snap = server
+	if err := cmd.Cache.SetActiveEngine("intel-gpu"); err != nil {
+		t.Fatal(err)
+	}
+
+	machine, err := machineFixture("dummy-machine")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.switchEngineWithMachine("cpu-avx1", machine); err != nil {
+		t.Fatal(err)
+	}
+	if server.restarts != 0 {
+		t.Errorf("got %d restart calls for stopped server, want 0", server.restarts)
+	}
+}
+
 func ExampleUseEngine_restartWhenEngineChanged() {
 	snapComponents, err := os.MkdirTemp("", "snap-components-*")
 	if err != nil {
@@ -155,7 +189,7 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 			ModelsDir:   "../test_data/models",
 			Cache:       cache,
 			Config:      config,
-			Snap:        snap.Mock(),
+			Snap:        snap.MockWithServiceStatuses(map[string]string{"server": "active"}),
 		},
 	}
 
@@ -188,7 +222,7 @@ func ExampleUseEngine_autoSelectEngine() {
 			ModelsDir:   "../test_data/models",
 			Cache:       cache,
 			Config:      config,
-			Snap:        snap.Mock(),
+			Snap:        snap.MockWithServiceStatuses(map[string]string{"server": "active"}),
 		},
 	}
 	// Create a temporary SNAP_COMPONENTS directory with stub component directories so that
@@ -262,7 +296,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 			ModelsDir:   "../test_data/models",
 			Cache:       cache,
 			Config:      config,
-			Snap:        snap.Mock(),
+			Snap:        snap.MockWithServiceStatuses(map[string]string{"server": "active"}),
 		},
 	}
 	// Create a temporary SNAP_COMPONENTS directory with stub component directories so that
@@ -341,7 +375,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 			ModelsDir:   "../test_data/models",
 			Cache:       cache,
 			Config:      config,
-			Snap:        snap.Mock(),
+			Snap:        snap.MockWithServiceStatuses(map[string]string{"server": "active"}),
 		},
 	}
 	// Create a temporary SNAP_COMPONENTS directory with stub component directories so that

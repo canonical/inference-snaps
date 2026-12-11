@@ -339,15 +339,21 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		return cmd.noCompatibleModel(newEngineName)
 	}
 
-	// Ask if the user wants to restart
-	if !cmd.noRestart {
-		if !cmd.assumeYes {
-			fmt.Println()
-		}
-		return common.PromptRestartToApplyChanges(cmd.Context, cmd.assumeYes)
+	if cmd.noRestart {
+		return nil
+	}
+	services, err := cmd.Snap.ServiceStatuses()
+	if err != nil {
+		return fmt.Errorf("getting services: %w", err)
+	}
+	if services["server"] != "active" {
+		return nil
 	}
 
-	return nil
+	if !cmd.assumeYes {
+		fmt.Println()
+	}
+	return common.PromptRestartToApplyChanges(cmd.Context, cmd.assumeYes)
 }
 
 // noCompatibleModel reports that no model fits the system requirements.
