@@ -1,7 +1,9 @@
 package commands
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -47,6 +49,8 @@ func newUseEngineCmd() *useEngineCommand {
 			Cache:       storage.NewMockCache(),
 			Config:      storage.NewMockConfig(),
 			Snap:        snap.Mock(),
+			Stdout:      io.Discard,
+			Stderr:      io.Discard,
 		},
 	}
 }
@@ -251,6 +255,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 			Cache:       cache,
 			Config:      config,
 			Snap:        snap.Mock(),
+			Stderr:      os.Stdout,
 		},
 	}
 	// Create a temporary SNAP_COMPONENTS directory with stub component directories so that
@@ -314,6 +319,7 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	//   - requires 5.9TiB disk space, has 0
 	//
 	// Engine changed to "cpu".
+	// Error: no model for "cpu" fits system requirements, select a model manually.
 	// [mock] Restarting all services
 }
 
@@ -330,6 +336,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 			Cache:       cache,
 			Config:      config,
 			Snap:        snap.Mock(),
+			Stderr:      os.Stdout,
 		},
 	}
 	// Create a temporary SNAP_COMPONENTS directory with stub component directories so that
@@ -374,6 +381,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 	//   - requires 5.9TiB disk space, has 0
 	//
 	// Engine changed to "cpu".
+	// Error: no model for "cpu" fits system requirements, select a model manually.
 	// [mock] Restarting all services
 }
 
@@ -626,19 +634,25 @@ func TestFixActiveEngine_noActiveEngine(t *testing.T) {
 func TestAutoSelectEngine_fallbackToEngine(t *testing.T) {
 
 	cache := storage.NewMockCache()
+	var stdout bytes.Buffer
 	cmd := useEngineCommand{
 		Context: &common.Context{
 			EnginesDir: "../test_data/engines",
 			Cache:      cache,
 			Snap:       snap.Mock(),
+			Stdout:     &stdout,
 		},
 		fallback:  "amd-gpu",
 		auto:      true,
 		assumeYes: true,
+		noRestart: true,
 	}
 	err := cmd.autoSelectEngine()
 	if err != nil {
 		t.Fatalf("unexpected error auto selecting engine: %v", err)
+	}
+	if want := "Hardware information is unavailable; falling back to engine \"amd-gpu\"."; !strings.Contains(stdout.String(), want) {
+		t.Errorf("expected output to contain %q, got %q", want, stdout.String())
 	}
 
 	activeEngine, err := cmd.Cache.GetActiveEngine()
@@ -654,21 +668,27 @@ func TestFixActiveEngine_fallbackWhenActiveEngineMissing(t *testing.T) {
 	cache := storage.NewMockCache()
 	cache.SetActiveEngine("missing-engine")
 
+	var stdout bytes.Buffer
 	cmd := useEngineCommand{
 		Context: &common.Context{
 			EnginesDir: "../test_data/engines",
 			Cache:      cache,
 			Config:     storage.NewMockConfig(),
 			Snap:       snap.Mock(),
+			Stdout:     &stdout,
 		},
 		fallback:  "amd-gpu",
 		fix:       true,
 		assumeYes: true,
+		noRestart: true,
 	}
 
 	err := cmd.fixActiveEngine()
 	if err != nil {
 		t.Fatalf("unexpected error fixing active engine: %v", err)
+	}
+	if want := "Active engine \"missing-engine\" is unavailable or incompatible; falling back to \"amd-gpu\"."; !strings.Contains(stdout.String(), want) {
+		t.Errorf("expected output to contain %q, got %q", want, stdout.String())
 	}
 
 	activeEngine, err := cmd.Cache.GetActiveEngine()

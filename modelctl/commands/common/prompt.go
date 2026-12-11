@@ -27,18 +27,18 @@ func readLine(r io.Reader) (string, error) {
 }
 
 // PromptYN prompts the user and returns true for 'y', false for 'n'.
-func PromptYN(prompt string, defaultResponse bool) (bool, error) {
+func PromptYN(out io.Writer, prompt string, defaultResponse bool) (bool, error) {
 	for {
 		if defaultResponse {
-			fmt.Printf("%s [Y/n] ", prompt)
+			fmt.Fprintf(out, "%s [Y/n] ", prompt)
 		} else {
-			fmt.Printf("%s [y/N] ", prompt)
+			fmt.Fprintf(out, "%s [y/N] ", prompt)
 		}
 
 		input, err := readLine(os.Stdin)
 		inputEnded := errors.Is(err, io.EOF)
 		if err != nil && !inputEnded {
-			fmt.Println()
+			fmt.Fprintln(out)
 			return false, fmt.Errorf("%w: %v", ErrNoPromptResponse, err)
 		}
 
@@ -53,23 +53,23 @@ func PromptYN(prompt string, defaultResponse bool) (bool, error) {
 			}
 		default:
 			if !inputEnded {
-				fmt.Println(`Invalid input. Please enter "y" or "n".`)
+				fmt.Fprintln(out, `Invalid input. Please enter "y" or "n".`)
 				continue
 			}
 		}
 
-		fmt.Println()
+		fmt.Fprintln(out)
 		return false, ErrNoPromptResponse
 	}
 }
 
 // PromptlnEnter prompts the user for Enter in a new line
-func PromptlnEnter(action string) bool {
-	fmt.Printf("Press [Enter] to %s, or [Ctrl+C] to abort. ", action)
+func PromptlnEnter(out io.Writer, action string) bool {
+	fmt.Fprintf(out, "Press [Enter] to %s, or [Ctrl+C] to abort. ", action)
 
 	_, err := readLine(os.Stdin)
 	if err != nil {
-		fmt.Printf("\nError reading input: %v\n", err)
+		fmt.Fprintf(out, "\nError reading input: %v\n", err)
 		return false
 	}
 
@@ -79,7 +79,7 @@ func PromptlnEnter(action string) bool {
 func PromptRestartToApplyChanges(ctx *Context, assumeYes bool) error {
 	if !assumeYes {
 		msg := fmt.Sprintf("Restart %s to apply the changes?", ctx.Snap.InstanceName())
-		restart, err := PromptYN(msg, true)
+		restart, err := PromptYN(ctx.OutOrStdout(), msg, true)
 		if err != nil {
 			return fmt.Errorf("changes are saved but %s was not restarted to apply them: %w", ctx.Snap.InstanceName(), err)
 		}

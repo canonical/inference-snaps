@@ -3,6 +3,7 @@ package fallbackserver
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -24,9 +25,9 @@ type errorResponse struct {
 }
 
 // Run starts an OpenAI-compatible error server at address and blocks until the
-// server stops.
-func Run(address string, errorMessage string) error {
-	responseHandler, err := handler(errorMessage)
+// server stops. Startup and access log lines are written to out.
+func Run(out io.Writer, address string, errorMessage string) error {
+	responseHandler, err := handler(out, errorMessage)
 	if err != nil {
 		return fmt.Errorf("creating error response: %w", err)
 	}
@@ -36,11 +37,11 @@ func Run(address string, errorMessage string) error {
 		Handler:           responseHandler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	fmt.Printf("[fallback] Listening on %s\n", address)
+	fmt.Fprintf(out, "[fallback] Listening on %s\n", address)
 	return server.ListenAndServe()
 }
 
-func handler(errorMessage string) (http.Handler, error) {
+func handler(out io.Writer, errorMessage string) (http.Handler, error) {
 	message := defaultErrorMessage
 	if strings.TrimSpace(errorMessage) != "" {
 		message = errorMessage
@@ -66,7 +67,7 @@ func handler(errorMessage string) (http.Handler, error) {
 		if r.Method == http.MethodOptions {
 			status = http.StatusNoContent
 		}
-		fmt.Printf("[fallback] %s - \"%s %s %s\" %d -\n",
+		fmt.Fprintf(out, "[fallback] %s - \"%s %s %s\" %d -\n",
 			clientAddress, r.Method, r.URL.RequestURI(), r.Proto, status)
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")

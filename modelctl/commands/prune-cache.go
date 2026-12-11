@@ -2,7 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"os"
 	"slices"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
@@ -60,7 +59,7 @@ func (cmd *pruneCacheCommand) run(_ *cobra.Command, _ []string) error {
 	}
 
 	if len(componentsToRemove) == 0 {
-		fmt.Println("No components to remove.")
+		fmt.Fprintln(cmd.OutOrStdout(), "No components to remove.")
 		return nil
 	}
 
@@ -156,30 +155,30 @@ func (cmd *pruneCacheCommand) printComponentsAndConfirm(componentsToRemove []str
 
 	componentSizes, err := snap_store.ComponentSizes()
 	if err != nil && cmd.Verbose {
-		_, _ = fmt.Fprintf(os.Stderr, "Warning: unable to query component sizes: %v\n", err)
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "Warning: unable to query component sizes: %v\n", err)
 	}
 
-	fmt.Println("Removing components:")
+	fmt.Fprintln(cmd.OutOrStdout(), "Removing components:")
 	for _, componentName := range componentsToRemove {
 		componentLine := componentName
 		if size, ok := componentSizes[componentName]; ok {
 			componentLine += fmt.Sprintf(" (%s)", utils.FmtBytes(uint64(size)))
 		}
 
-		fmt.Printf("- %s\n", componentLine)
+		fmt.Fprintf(cmd.OutOrStdout(), "- %s\n", componentLine)
 	}
 
 	if cmd.assumeYes {
 		return true, nil
 	}
 
-	fmt.Println()
-	confirmed, err := common.PromptYN("Continue removing components?", false)
+	fmt.Fprintln(cmd.OutOrStdout())
+	confirmed, err := common.PromptYN(cmd.OutOrStdout(), "Continue removing components?", false)
 	if err != nil {
 		return false, err
 	}
 	if !confirmed {
-		fmt.Println("Cancelled. No changes applied.")
+		fmt.Fprintln(cmd.OutOrStdout(), "Cancelled. No changes applied.")
 	}
 	return confirmed, nil
 }

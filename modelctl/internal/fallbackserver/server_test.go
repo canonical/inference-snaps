@@ -1,7 +1,9 @@
 package fallbackserver
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,7 +24,7 @@ func TestHandlerReportsServiceUnavailable(t *testing.T) {
 		"Not enough disk space.",
 		`Model "example" could not be installed.`,
 	}, "\n")
-	responseHandler, err := handler(errorMessage)
+	responseHandler, err := handler(io.Discard, errorMessage)
 	if err != nil {
 		t.Fatalf("creating handler: %v", err)
 	}
@@ -74,7 +76,7 @@ func TestHandlerReportsServiceUnavailable(t *testing.T) {
 }
 
 func TestHandlerWithoutErrorMessages(t *testing.T) {
-	responseHandler, err := handler("")
+	responseHandler, err := handler(io.Discard, "")
 	if err != nil {
 		t.Fatalf("creating handler: %v", err)
 	}
@@ -88,5 +90,22 @@ func TestHandlerWithoutErrorMessages(t *testing.T) {
 	}
 	if response.Error.Message != defaultErrorMessage {
 		t.Fatalf("error message = %q, want %q", response.Error.Message, defaultErrorMessage)
+	}
+}
+
+func TestHandlerLogsAccess(t *testing.T) {
+	var log bytes.Buffer
+	responseHandler, err := handler(&log, "")
+	if err != nil {
+		t.Fatalf("creating handler: %v", err)
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/v1/chat/completions?stream=true", nil)
+	request.RemoteAddr = "192.0.2.1:4321"
+	responseHandler.ServeHTTP(httptest.NewRecorder(), request)
+
+	want := "[fallback] 192.0.2.1 - \"POST /v1/chat/completions?stream=true HTTP/1.1\" 503 -\n"
+	if got := log.String(); got != want {
+		t.Fatalf("access log = %q, want %q", got, want)
 	}
 }

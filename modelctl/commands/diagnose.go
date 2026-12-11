@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"strings"
 
@@ -43,7 +44,7 @@ func (cmd *diagnoseCommand) run(cobraCmd *cobra.Command, _ []string) error {
 			if err != nil {
 				return err
 			}
-			return cmd.startFallbackServer(address, diagnosisErr)
+			return cmd.startFallbackServer(cobraCmd.OutOrStdout(), address, diagnosisErr)
 		}
 	default:
 		return fmt.Errorf("unsupported fallback protocol %q", cmd.serveFallback)
@@ -67,7 +68,7 @@ func (cmd *diagnoseCommand) fallbackListenAddress() (string, error) {
 	return net.JoinHostPort(values[0], values[1]), nil
 }
 
-func (cmd *diagnoseCommand) startFallbackServer(address string, diagnosisErr error) error {
+func (cmd *diagnoseCommand) startFallbackServer(out io.Writer, address string, diagnosisErr error) error {
 	message := "Inference server failed to start. Please check the logs for more information."
 	switch {
 	case errors.Is(diagnosisErr, common.ErrNoActiveEngine):
@@ -76,8 +77,8 @@ func (cmd *diagnoseCommand) startFallbackServer(address string, diagnosisErr err
 		message = "No active model is set. Please set an active model and try again."
 	}
 
-	fmt.Println("Starting fallback server...")
-	if err := fallbackserver.Run(address, message); err != nil {
+	fmt.Fprintln(out, "Starting fallback server...")
+	if err := fallbackserver.Run(out, address, message); err != nil {
 		return fmt.Errorf("running fallback server: %w", err)
 	}
 	return nil

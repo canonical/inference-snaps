@@ -94,6 +94,7 @@ func TestDiagnoseMissingManifest(t *testing.T) {
 			}
 			cmd := Diagnose(ctx)
 			cmd.SetArgs([]string{})
+			cmd.SetOut(&bytes.Buffer{})
 			cmd.SetErr(&bytes.Buffer{})
 			if err := cmd.Execute(); err == nil {
 				t.Fatal("expected missing manifest to fail diagnosis")
@@ -159,9 +160,14 @@ func TestDiagnoseFallbackBindFailure(t *testing.T) {
 	}
 	cmd := Diagnose(ctx)
 	cmd.SetArgs([]string{"--serve-fallback=openai"})
+	var stdout bytes.Buffer
+	cmd.SetOut(&stdout)
 	cmd.SetErr(&bytes.Buffer{})
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "running fallback server") {
 		t.Fatalf("error = %v, want fallback startup failure", err)
+	}
+	if !strings.Contains(stdout.String(), "Starting fallback server...") {
+		t.Errorf("stdout = %q, want fallback startup message", stdout.String())
 	}
 }
 

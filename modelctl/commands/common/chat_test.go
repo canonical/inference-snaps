@@ -1,6 +1,7 @@
 package common
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net/http"
@@ -14,16 +15,18 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/fallbackserver"
 )
 
-func processTestStream(body string) (*openai.ChatCompletionMessageParamUnion, error) {
+func processTestStream(body string) (*openai.ChatCompletionMessageParamUnion, string, error) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, body)
 	}))
 	defer server.Close()
 
-	c := chatClient{oaiClient: openai.NewClient(option.WithBaseURL(server.URL), option.WithMaxRetries(0))}
+	var out bytes.Buffer
+	c := chatClient{out: &out, oaiClient: openai.NewClient(option.WithBaseURL(server.URL), option.WithMaxRetries(0))}
 	stream := c.oaiClient.Chat.Completions.NewStreaming(context.Background(), openai.ChatCompletionNewParams{})
-	return c.processStream(stream)
+	msg, err := c.processStream(stream)
+	return msg, out.String(), err
 }
 
 func TestProcessStreamEmpty(t *testing.T) {
@@ -33,7 +36,7 @@ func TestProcessStreamEmpty(t *testing.T) {
 		"done only": "data: [DONE]\n\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			msg, err := processTestStream(body)
+			msg, _, err := processTestStream(body)
 			if err == nil || err.Error() != wantErr {
 				t.Fatalf("expected error %q, got %v (message %v)", wantErr, err, msg)
 			}
@@ -42,7 +45,7 @@ func TestProcessStreamEmpty(t *testing.T) {
 }
 
 func TestProcessStreamEmptyContent(t *testing.T) {
-	msg, err := processTestStream("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"}}]}\n\ndata: [DONE]\n\n")
+	msg, _, err := processTestStream("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"}}]}\n\ndata: [DONE]\n\n")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -52,12 +55,15 @@ func TestProcessStreamEmptyContent(t *testing.T) {
 }
 
 func TestProcessStreamContent(t *testing.T) {
-	msg, err := processTestStream("data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hello\"}}]}\n\ndata: [DONE]\n\n")
+	msg, out, err := processTestStream("data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hello\"}}]}\n\ndata: [DONE]\n\n")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if msg == nil || msg.OfAssistant == nil || msg.OfAssistant.Content.OfString.Value != "Hello" {
 		t.Fatalf("expected assistant message Hello, got %v", msg)
+	}
+	if out != "Hello" {
+		t.Fatalf("expected streamed output %q, got %q", "Hello", out)
 	}
 }
 

@@ -3,7 +3,6 @@ package commands
 import (
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
@@ -58,7 +57,7 @@ func UseEngine(ctx *common.Context) *cobra.Command {
 func (cmd *useEngineCommand) validateArgs(_ *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
 	manifests, err := engines.LoadManifests(cmd.EnginesDir)
 	if err != nil {
-		fmt.Printf("Error loading engines: %v\n", err)
+		fmt.Fprintf(cmd.OutOrStdout(), "Error loading engines: %v\n", err)
 		return nil, cobra.ShellCompDirectiveError
 	}
 
@@ -129,7 +128,7 @@ func (cmd *useEngineCommand) autoSelectEngine() error {
 	}
 
 	if !observable && cmd.fallback != "" {
-		fmt.Printf("Hardware information is unavailable; falling back to engine %q.\n", cmd.fallback)
+		fmt.Fprintf(cmd.OutOrStdout(), "Hardware information is unavailable; falling back to engine %q.\n", cmd.fallback)
 		return cmd.switchEngine(cmd.fallback)
 	}
 
@@ -151,37 +150,37 @@ func (cmd *useEngineCommand) autoSelectScoredEngine(scoredEngines []engines.Scor
 		selectedEngineName = selectedEngine.Name
 	}
 
-	fmt.Println("Evaluating engines for optimal hardware compatibility:")
+	fmt.Fprintln(cmd.OutOrStdout(), "Evaluating engines for optimal hardware compatibility:")
 	for _, engine := range scoredEngines {
 		if engine.Score == 0 {
-			fmt.Printf("✘ %s\n", engine.Name)
+			fmt.Fprintf(cmd.OutOrStdout(), "✘ %s\n", engine.Name)
 
 			// Only print incompatibility reasons if verbose flag is set
 			if cmd.Verbose {
 				reasons := cmd.engineVerboseIncompatibilityReasons(engine.CompatibilityReport)
 				for _, reason := range reasons {
-					fmt.Printf("  - %s\n", reason)
+					fmt.Fprintf(cmd.OutOrStdout(), "  - %s\n", reason)
 				}
 			}
 		} else if engine.IsExperimental() {
 			if cmd.Verbose {
-				fmt.Printf("✔ %s: score=%d, experimental\n", engine.Name, engine.Score)
+				fmt.Fprintf(cmd.OutOrStdout(), "✔ %s: score=%d, experimental\n", engine.Name, engine.Score)
 			} else {
-				fmt.Printf("✔ %s: experimental\n", engine.Name)
+				fmt.Fprintf(cmd.OutOrStdout(), "✔ %s: experimental\n", engine.Name)
 			}
 		} else {
 			if cmd.Verbose {
-				fmt.Printf("✔ %s: score=%d", engine.Name, engine.Score)
+				fmt.Fprintf(cmd.OutOrStdout(), "✔ %s: score=%d", engine.Name, engine.Score)
 				if engine.Name == selectedEngineName {
-					fmt.Print(", best match")
+					fmt.Fprint(cmd.OutOrStdout(), ", best match")
 				}
 			} else {
-				fmt.Printf("✔ %s", engine.Name)
+				fmt.Fprintf(cmd.OutOrStdout(), "✔ %s", engine.Name)
 				if engine.Name == selectedEngineName {
-					fmt.Print(": best match")
+					fmt.Fprint(cmd.OutOrStdout(), ": best match")
 				}
 			}
-			fmt.Println()
+			fmt.Fprintln(cmd.OutOrStdout())
 		}
 	}
 
@@ -214,7 +213,7 @@ func (cmd *useEngineCommand) switchEngineWithMachine(engineName string, machine 
 	if err != nil {
 		if errors.Is(err, engines.ErrManifestNotFound) {
 			if cmd.Verbose {
-				fmt.Println(err)
+				fmt.Fprintln(cmd.OutOrStdout(), err)
 			}
 			return fmt.Errorf("%q not found", engineName)
 		}
@@ -238,7 +237,7 @@ func (cmd *useEngineCommand) switchEngineWithMachine(engineName string, machine 
 		var scoredModels []models.ScoredManifest
 		newModelID, scoredModels, err = common.SelectModel(cmd.Context, *newEngineManifest, newModelID, machine)
 		if cmd.auto {
-			fmt.Println()
+			fmt.Fprintln(cmd.OutOrStdout())
 			cmd.printScoredModels(scoredModels, newModelID)
 		}
 		if err != nil && err != common.ErrInsufficientDiskSpaceForModel && err != common.ErrInsufficientMemoryForModel && err != common.ErrNoSuitableGpuDevice {
@@ -267,7 +266,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	if err != nil {
 		if errors.Is(err, engines.ErrManifestNotFound) {
 			if cmd.Verbose {
-				fmt.Println(err)
+				fmt.Fprintln(cmd.OutOrStdout(), err)
 			}
 			return fmt.Errorf("%q not found", newEngineName)
 		}
@@ -304,7 +303,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 			if !cmd.auto {
 				return fmt.Errorf("%s", common.SuggestNoCompatibleModel(newEngineName))
 			} else {
-				fmt.Fprintf(os.Stderr, "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
+				fmt.Fprintf(cmd.ErrOrStderr(), "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
 			}
 		}
 		return nil
@@ -333,11 +332,11 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 
 	// add a newline in two cases, when auto selection is enabled or when no model could be selected and warning is printed
 	if cmd.auto {
-		fmt.Printf("\n")
+		fmt.Fprintf(cmd.OutOrStdout(), "\n")
 	}
-	fmt.Printf("Engine changed to %q.\n", newEngineName)
+	fmt.Fprintf(cmd.OutOrStdout(), "Engine changed to %q.\n", newEngineName)
 	if newModelID != "" && activeModelID != newModelID {
-		fmt.Printf("Model changed to %q.\n", newModelID)
+		fmt.Fprintf(cmd.OutOrStdout(), "Model changed to %q.\n", newModelID)
 	}
 
 	// The engine requires a model but none could be selected. Apply the engine
@@ -347,14 +346,14 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		if !cmd.auto {
 			return fmt.Errorf("%s", common.SuggestNoCompatibleModel(newEngineName))
 		} else {
-			fmt.Fprintf(os.Stderr, "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
+			fmt.Fprintf(cmd.ErrOrStderr(), "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
 		}
 	}
 
 	// Ask if the user wants to restart
 	if !cmd.noRestart {
 		if !cmd.assumeYes {
-			fmt.Println()
+			fmt.Fprintln(cmd.OutOrStdout())
 		}
 		return common.PromptRestartToApplyChanges(cmd.Context, cmd.assumeYes)
 	}
@@ -405,7 +404,7 @@ func (cmd *useEngineCommand) fixActiveEngineWithScores(activeEngineName string, 
 		if observable && !compatible(cmd.fallback) {
 			return fmt.Errorf("fallback engine %q is unavailable or incompatible", cmd.fallback)
 		}
-		fmt.Printf("Active engine %q is unavailable or incompatible; falling back to %q.\n", activeEngineName, cmd.fallback)
+		fmt.Fprintf(cmd.OutOrStdout(), "Active engine %q is unavailable or incompatible; falling back to %q.\n", activeEngineName, cmd.fallback)
 		return cmd.switchEngineWithMachine(cmd.fallback, machineInfo)
 	}
 
@@ -450,24 +449,24 @@ func (cmd *useEngineCommand) printScoredModels(scoredModels []models.ScoredManif
 		return
 	}
 	var compatibleModels []string
-	fmt.Println("Selecting a compatible model:")
+	fmt.Fprintln(cmd.OutOrStdout(), "Selecting a compatible model:")
 	for _, model := range scoredModels {
 		if model.CompatibilityReport.Compatible() {
 			compatibleModels = append(compatibleModels, model.Name)
-			fmt.Printf("✔ %s", model.Name)
+			fmt.Fprintf(cmd.OutOrStdout(), "✔ %s", model.Name)
 			if model.Name == newModelID {
-				fmt.Printf(": best match")
+				fmt.Fprintf(cmd.OutOrStdout(), ": best match")
 			}
-			fmt.Println()
+			fmt.Fprintln(cmd.OutOrStdout())
 		} else {
 			if cmd.Verbose {
-				fmt.Printf("✘ %s:\n", model.Name)
+				fmt.Fprintf(cmd.OutOrStdout(), "✘ %s:\n", model.Name)
 				reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
 				for _, reason := range reasons {
-					fmt.Printf("  - %s\n", reason)
+					fmt.Fprintf(cmd.OutOrStdout(), "  - %s\n", reason)
 				}
 			} else {
-				fmt.Printf("✘ %s\n", model.Name)
+				fmt.Fprintf(cmd.OutOrStdout(), "✘ %s\n", model.Name)
 			}
 		}
 	}
@@ -519,7 +518,7 @@ func engineNames[T any](items []T, getName func(T) string) []string {
 // selectEngineForSeededComponents looks at components that are currently installed,
 // tries to match these to an engine and model that are compatible, and switches to it.
 func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engines.ScoredManifest, machine *machine.Machine) (bool, error) {
-	fmt.Println("Checking preinstalled components to influence engine and model selection")
+	fmt.Fprintln(cmd.OutOrStdout(), "Checking preinstalled components to influence engine and model selection")
 
 	allEngines, err := engines.LoadManifests(cmd.EnginesDir)
 	if err != nil {
@@ -539,7 +538,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 		return false, err
 	}
 
-	fmt.Printf("Installed components: %v\n", installedComponents)
+	fmt.Fprintf(cmd.OutOrStdout(), "Installed components: %v\n", installedComponents)
 
 	var seededRuntimes []string
 	var seededModels []string
@@ -554,7 +553,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 			}
 		}
 	}
-	fmt.Printf("Seeded runtimes: %v\n", seededRuntimes)
+	fmt.Fprintf(cmd.OutOrStdout(), "Seeded runtimes: %v\n", seededRuntimes)
 
 	for _, model := range allModels {
 		for _, component := range model.Components {
@@ -564,7 +563,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 			}
 		}
 	}
-	fmt.Printf("Seeded models: %v\n", seededModels)
+	fmt.Fprintf(cmd.OutOrStdout(), "Seeded models: %v\n", seededModels)
 
 	// Check which engines have a seeded runtime and/or a seeded model
 	var fullySeededEngines []engines.Manifest
@@ -585,7 +584,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 		}
 	}
 
-	fmt.Printf("Partially seeded engines: %v\n",
+	fmt.Fprintf(cmd.OutOrStdout(), "Partially seeded engines: %v\n",
 		engineNames(partiallySeededEngines,
 			func(e engines.Manifest) string {
 				return e.Name
@@ -593,7 +592,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 		),
 	)
 
-	fmt.Printf("Fully seeded engines: %v\n",
+	fmt.Fprintf(cmd.OutOrStdout(), "Fully seeded engines: %v\n",
 		engineNames(fullySeededEngines,
 			func(e engines.Manifest) string {
 				return e.Name
@@ -620,11 +619,11 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 	if len(compatibleSeededEngines) == 0 {
 		compatibleSeededEngines = filterCompatible(partiallySeededEngines)
 	}
-	fmt.Printf("Compatible seeded engines: %v\n", engineNames(compatibleSeededEngines, func(e engines.ScoredManifest) string { return e.Name }))
+	fmt.Fprintf(cmd.OutOrStdout(), "Compatible seeded engines: %v\n", engineNames(compatibleSeededEngines, func(e engines.ScoredManifest) string { return e.Name }))
 
 	// Seeded components do not target any compatible engine
 	if len(compatibleSeededEngines) == 0 {
-		fmt.Printf("No compatible seeded engines found; falling back to standard auto selection.\n")
+		fmt.Fprintf(cmd.OutOrStdout(), "No compatible seeded engines found; falling back to standard auto selection.\n")
 		return false, nil
 	}
 
@@ -633,7 +632,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 	if err != nil {
 		return false, fmt.Errorf("finding top engine: %v", err)
 	}
-	fmt.Printf("Using seeded engine: %v\n", topEngine.Name)
+	fmt.Fprintf(cmd.OutOrStdout(), "Using seeded engine: %v\n", topEngine.Name)
 
 	// If multiple models were seeded, prefer the engine's default
 	seededModelForEngine := ""
@@ -652,7 +651,7 @@ func selectEngineForSeededComponents(cmd *useEngineCommand, scoredEngines []engi
 			return false, fmt.Errorf("switching engine: %v", err)
 		}
 	} else {
-		fmt.Printf("Using seeded model: %v\n", seededModelForEngine)
+		fmt.Fprintf(cmd.OutOrStdout(), "Using seeded model: %v\n", seededModelForEngine)
 		err = cmd.switchEngineAndModel(topEngine.Name, seededModelForEngine)
 		if err != nil {
 			return false, fmt.Errorf("switching engine and model: %v", err)

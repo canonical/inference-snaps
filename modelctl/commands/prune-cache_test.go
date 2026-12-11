@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -380,7 +381,8 @@ func TestPrintComponentsAndConfirm(t *testing.T) {
 
 	t.Run("assume yes confirms without prompting", func(t *testing.T) {
 		cmd.assumeYes = true
-		t.Cleanup(func() { cmd.assumeYes = false })
+		cmd.Stdout = io.Discard
+		t.Cleanup(func() { cmd.assumeYes = false; cmd.Stdout = nil })
 
 		confirmed, err := cmd.printComponentsAndConfirm([]string{"comp-a", "comp-b"})
 		if err != nil {
@@ -392,6 +394,8 @@ func TestPrintComponentsAndConfirm(t *testing.T) {
 	})
 
 	t.Run("closed input returns an error", func(t *testing.T) {
+		cmd.Stdout = io.Discard
+		t.Cleanup(func() { cmd.Stdout = nil })
 		r, w, err := os.Pipe()
 		if err != nil {
 			t.Fatal(err)

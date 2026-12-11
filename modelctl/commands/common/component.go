@@ -95,7 +95,7 @@ func waitForComponentsWithTimeoutAndInterval(ctx *Context, timeout time.Duration
 
 	var elapsed time.Duration
 	for elapsed = 0; elapsed < timeout && len(missing) > 0; elapsed += interval {
-		fmt.Fprintf(os.Stderr, "Waiting for required snap components: %s (%.0f/%.0fs)\n",
+		fmt.Fprintf(ctx.ErrOrStderr(), "Waiting for required snap components: %s (%.0f/%.0fs)\n",
 			strings.Join(missing, ", "), elapsed.Seconds(), timeout.Seconds())
 
 		time.Sleep(interval)
@@ -213,33 +213,33 @@ func InstallMissingComponents(ctx *Context, assumeYes bool, engineManifest *engi
 
 	componentSizes, err := snap_store.ComponentSizes()
 	if err != nil && ctx.Verbose {
-		fmt.Fprintf(os.Stderr, "Warning: unable to query component sizes: %v\n", err)
+		fmt.Fprintf(ctx.ErrOrStderr(), "Warning: unable to query component sizes: %v\n", err)
 	}
 
 	// Format list of components, adding size if it is known
-	fmt.Println("Need to install the following components:")
+	fmt.Fprintln(ctx.OutOrStdout(), "Need to install the following components:")
 	for _, componentName := range missingComponents {
 		line := fmt.Sprintf("- %s", componentName)
 		if size, found := componentSizes[componentName]; found {
 			line += fmt.Sprintf(" (%s)", utils.FmtBytes(uint64(size)))
 		}
-		fmt.Println(line)
+		fmt.Fprintln(ctx.OutOrStdout(), line)
 	}
 
 	if !assumeYes {
-		fmt.Println()
-		proceed, err := PromptYN("Do you want to continue?", true)
+		fmt.Fprintln(ctx.OutOrStdout())
+		proceed, err := PromptYN(ctx.OutOrStdout(), "Do you want to continue?", true)
 		if err != nil {
 			return false, err
 		}
 		if !proceed {
-			fmt.Println("Cancelled. No changes applied.")
+			fmt.Fprintln(ctx.OutOrStdout(), "Cancelled. No changes applied.")
 			return true, nil
 		}
 	}
 
 	// Leave a blank line after printing component list and optional confirmation, before printing component installation progress
-	fmt.Println()
+	fmt.Fprintln(ctx.OutOrStdout())
 
 	// This is blocking, but there is a timeout bug:
 	// https://github.com/canonical/inference-snaps-cli/issues/122
@@ -307,7 +307,7 @@ func installComponents(ctx *Context, components []string, installTimeout time.Du
 		}
 
 		stopProgress()
-		fmt.Println("Installed " + component)
+		fmt.Fprintln(ctx.OutOrStdout(), "Installed "+component)
 	}
 
 	return nil

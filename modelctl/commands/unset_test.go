@@ -13,7 +13,7 @@ func TestUnsetValueRemovesUserConfigWithoutRestart(t *testing.T) {
 	config := storage.NewMockConfig()
 	config.Set("api.endpoint", "https://example.com", storage.UserConfig)
 	cmd := unsetCommand{
-		noRestart: false,
+		noRestart: true,
 		assumeYes: true,
 		Context: &common.Context{
 			Config: config,
