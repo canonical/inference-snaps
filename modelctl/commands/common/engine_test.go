@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -391,6 +392,47 @@ func TestLoadEngineEnvironmentReturnsNilCleanupOnError(t *testing.T) {
 	}
 	if clean != nil {
 		t.Error("expected nil cleanup func when LoadEngineEnvironment fails")
+	}
+}
+
+func TestLoadEngineEnvironmentFuseLayout(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("MODEL_DIR", dir)
+	t.Setenv("SNAP_COMMON", dir)
+	t.Setenv("SNAP_COMPONENTS", filepath.Join(dir, "components"))
+	target := filepath.Join(dir, "model.bin")
+	const existingLink = "/existing/target"
+	if err := os.Symlink(existingLink, target); err != nil {
+		t.Fatal(err)
+	}
+	ctx := setupEngineContext(t, nil, nil, "", `  $MODEL_DIR/model.bin:
+    fuse:
+      - $SNAP_COMPONENTS/model-1-of-2/model-00001-of-00002.bin
+      - $SNAP_COMPONENTS/model-2-of-2/model-00002-of-00002.bin
+`)
+
+	settings, err := EngineSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := loadEngineEnvironmentFromSettings(settings); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected missing shard error, got %v", err)
+	}
+	components := os.Getenv("SNAP_COMPONENTS")
+	want := []string{
+		filepath.Join(components, "model-1-of-2/model-00001-of-00002.bin"),
+		filepath.Join(components, "model-2-of-2/model-00002-of-00002.bin"),
+	}
+	if got := settings.expandedLayout[target].Fuse; !slices.Equal(got, want) {
+		t.Fatalf("expanded shards = %v, want %v", got, want)
+	}
+
+	clean, err := LoadEngineEnvironment(ctx)
+	if clean != nil || !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), target) {
+		t.Fatal("expected load to fail with the expanded FUSE target and no cleanup callback", err)
+	}
+	if got, err := os.Readlink(target); got != existingLink || err != nil {
+		t.Fatalf("existing link = %q, %v; want %q unchanged", got, err, existingLink)
 	}
 }
 
