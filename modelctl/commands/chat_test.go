@@ -30,7 +30,8 @@ func TestChatBaseURLErrors(t *testing.T) {
 		{
 			name:       "no active engine",
 			noEngine:   true,
-			wantErrMsg: "no active engine is set. Please set an active engine and try again",
+			wantErr:    common.ErrNoActiveEngine,
+			wantErrMsg: "no active engine",
 		},
 		{
 			name:       "no OpenAI server",

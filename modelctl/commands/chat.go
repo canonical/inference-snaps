@@ -3,7 +3,6 @@ package commands
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
 	"github.com/spf13/cobra"
@@ -34,10 +33,7 @@ func (cmd *chatCommand) run(_ *cobra.Command, _ []string) error {
 	if err != nil {
 		switch {
 		case errors.Is(err, common.ErrNoActiveEngine):
-			// Error strings must not be capitalized (ST1005). The shared message is
-			// kept in sentence case for the fallback server, so lowercase it here.
-			msg := noActiveEngineMessage
-			return errors.New(strings.ToLower(msg[:1]) + msg[1:])
+			return common.ErrNoActiveEngine
 		default:
 			return fmt.Errorf("getting OpenAI base URL: %w", err)
 		}

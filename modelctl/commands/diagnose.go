@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	noActiveEngineMessage = "No active engine is set. Please set an active engine and try again"
-	noActiveModelMessage  = "No active model is set. Please set an active model and try again"
+	noActiveEngineMessage = "No active engine is set. Please set an active engine and try again."
+	noActiveModelMessage  = "No active model is set. Please set an active model and try again."
 )
 
 type diagnoseCommand struct {
