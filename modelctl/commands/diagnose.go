@@ -68,13 +68,12 @@ func (cmd *diagnoseCommand) fallbackListenAddress() (string, error) {
 }
 
 func (cmd *diagnoseCommand) startFallbackServer(address string, diagnosisErr error) error {
-	// Clients show this message as is, so it says what to do next.
-	message := "The inference server failed to start. " + common.SuggestServerLogs()
+	message := "Inference server failed to start. Please check the logs for more information."
 	switch {
 	case errors.Is(diagnosisErr, common.ErrNoActiveEngine):
-		message = common.NoEngineSelected()
+		message = "No engine is set. Check the logs for more information."
 	case errors.Is(diagnosisErr, common.ErrNoActiveModel):
-		message = common.NoModelSelected()
+		message = "No model is set. Check the logs for more information."
 	}
 
 	fmt.Println("Starting fallback server...")

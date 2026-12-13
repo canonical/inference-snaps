@@ -206,16 +206,16 @@ func TestDiagnoseFallbackServer(t *testing.T) {
 					if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
 						t.Fatal(err)
 					}
-					want := common.NoEngineSelected()
+					want := "No engine is set. Check the logs for more information."
 					if mode == "no-model" {
-						want = common.NoModelSelected()
+						want = "No model is set. Check the logs for more information."
 					}
 					if response.StatusCode != http.StatusServiceUnavailable || body.Error.Message != want || body.Error.Code != fallbackserver.FailedPreconditionErrorCode {
 						t.Fatalf("unexpected fallback response: status %d, body %+v", response.StatusCode, body)
 					}
 					chatErr := common.ChatClient(fmt.Sprintf("http://127.0.0.1:%d/v1", port), "", false).WaitChatServerReady()
-					if chatErr == nil || chatErr.Error() != want {
-						t.Fatalf("chat error = %v, want %q", chatErr, want)
+					if wantErr := want + "\n\n" + common.SuggestServerLogs(); chatErr == nil || chatErr.Error() != wantErr {
+						t.Fatalf("chat error = %v, want %q", chatErr, wantErr)
 					}
 					return
 				}
