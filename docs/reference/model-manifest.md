@@ -123,7 +123,10 @@ Unset variables expand to empty strings.
 **Required:** no.
 
 Temporary symbolic links used while the engine environment is loaded.
-Each key is a non-empty link path, and its value is a mapping with a required, non-empty string field `symlink` identifying the link target.
+Each key is a non-empty link path, and its value specifies either a non-empty `symlink` target or a `fuse` list of shard paths in concatenation order.
+On Linux, `fuse` mounts the shards as one read-only file under `$SNAP_COMMON/modelctl/fuse` and creates a symlink from the layout path to that file.
+`modelctl run` does not unmount on exit, so service restarts can leave stale mounts attached until reboot. Before creating a mount, it tries to remove empty mountpoint directories, including those left after a reboot, and ignores removal failures.
+Under strict confinement, the service needs the connected `fuse-support` interface and permission to mount.
 
 Link paths must be within `/tmp`; targets may be elsewhere.
 Environment variable references in both paths and targets are expanded after all runtime and model environment assignments have been applied.

@@ -1,12 +1,15 @@
 package commands
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/constants"
@@ -64,6 +67,9 @@ func (cmd *runCommand) run(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("waiting for component: %s", err)
 	}
 
+	runCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	defer stop()
+
 	clean, err := common.LoadEngineEnvironment(cmd.Context)
 	if errors.Is(err, common.ErrNoActiveModel) {
 		return err
@@ -72,8 +78,6 @@ func (cmd *runCommand) run(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("loading engine environment: %v", err)
 	}
 
-	// NOTE: defer does not run on SIGTERM or SIGKILL. It only runs when the child process exits.
-	// TODO: add signal handling to intercept SIGTERM and invoke clean() before exiting.
 	defer clean()
 
 	if err := cmd.processEnvConfigs(); err != nil {
@@ -85,7 +89,8 @@ func (cmd *runCommand) run(_ *cobra.Command, args []string) error {
 
 	command := args[0]
 
-	execCmd := exec.Command(command, args[1:]...)
+	execCmd := exec.CommandContext(runCtx, command, args[1:]...)
+	execCmd.Cancel = func() error { return execCmd.Process.Signal(syscall.SIGTERM) }
 	execCmd.Stdout = os.Stdout
 	execCmd.Stderr = os.Stderr
 	return execCmd.Run()
