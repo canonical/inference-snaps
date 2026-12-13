@@ -1,6 +1,9 @@
 package common
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // Error types that can be checked higher up in the caller chain
 var (
@@ -16,6 +19,10 @@ var (
 	ErrNoSuitableGpuDevice           = errors.New("no suitable GPU device found")
 	ErrNoPromptResponse              = errors.New("no response to the prompt could be read")
 )
+
+func ErrNoCompatibleModelForEngine(engine string) error {
+	return fmt.Errorf("cannot find a model for %q that fits system requirements: pick a model manually", engine)
+}
 
 // Strings that are commonly used in error chains, but should not be used as error types
 const (

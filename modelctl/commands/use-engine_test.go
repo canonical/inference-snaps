@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -106,6 +107,8 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 	}
 
 	// Output:
+	// Selecting a compatible model:
+	// ✔ 4b-it-int4-fq-ov: best match
 }
 
 func ExampleUseEngine_printMemoryIncompatibleModels() {
@@ -119,8 +122,10 @@ func ExampleUseEngine_printMemoryIncompatibleModels() {
 	// Output:
 	// Selecting a compatible model:
 	// ✔ fits: best match
-	// ✘ exceeds-ram
-	// ✘ exceeds-vram
+	// ✘ exceeds-ram:
+	//   - requires 16 memory, has 8
+	// ✘ exceeds-vram:
+	//   - requires 16 VRAM, has 8
 }
 
 func ExampleUseEngine_restartWhenEngineChanged() {
@@ -163,6 +168,9 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 	}
 
 	// Output:
+	// Selecting a compatible model:
+	// ✔ 26b-q4-k-m-gguf: best match
+	//
 	// Engine changed to "cpu-avx1".
 	// Model changed to "26b-q4-k-m-gguf".
 	// [mock] Restarting all services
@@ -230,8 +238,12 @@ func ExampleUseEngine_autoSelectEngine() {
 	//
 	// Selecting a compatible model:
 	// ✔ 30m-q4-k-m-gguf: best match
-	// ✘ 26b-q4-k-m-gguf
-	// ✘ 30b-a3b-q4-k-m-gguf
+	// ✘ 26b-q4-k-m-gguf:
+	//   - requires 8.0GiB memory, has 5.0GiB
+	//   - requires 6.0GiB disk space, has 1024.0MiB
+	// ✘ 30b-a3b-q4-k-m-gguf:
+	//   - requires 5.9TiB memory, has 5.0GiB
+	//   - requires 5.9TiB disk space, has 1024.0MiB
 	//
 	// Engine changed to "cpu".
 	// Model changed to "30m-q4-k-m-gguf".
@@ -292,8 +304,9 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	if err != nil {
 		panic(err)
 	}
+
 	if err := cmd.autoSelectScoredEngine(scoredEngines, machine); err != nil {
-		panic(err)
+		fmt.Println("Error:", err)
 	}
 
 	// Output:
@@ -314,7 +327,6 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	//   - requires 5.9T disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// [mock] Restarting all services
 }
 
 func ExampleUseEngine_printIncompatibleModels() {
@@ -359,7 +371,7 @@ func ExampleUseEngine_printIncompatibleModels() {
 	}
 
 	if err := cmd.switchEngineWithMachine("cpu", machine); err != nil {
-		panic(err)
+		fmt.Println("Error:", err)
 	}
 
 	// Output:
@@ -374,7 +386,6 @@ func ExampleUseEngine_printIncompatibleModels() {
 	//   - requires 5.9T disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// [mock] Restarting all services
 }
 
 // TestSwitchEngine_withModelID verifies that switchEngineAndModel respects an
