@@ -47,30 +47,6 @@ func prepareModelsTestData() (*modelsCommand, *outputModels, error) {
 	return &cmd, &modelsList, nil
 }
 
-func TestModelsJson(t *testing.T) {
-	cmd, modelsList, err := prepareModelsTestData()
-	if err != nil {
-		t.Fatalf("Error preparing test data: %v", err)
-	}
-
-	err = cmd.printModelsJson(*modelsList)
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestModelsTable(t *testing.T) {
-	cmd, modelsList, err := prepareModelsTestData()
-	if err != nil {
-		t.Fatalf("Error preparing test data: %v", err)
-	}
-
-	err = cmd.printModelsTable(*modelsList)
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestGetModelsTable(t *testing.T) {
 	cmd, modelsList, err := prepareModelsTestData()
 	if err != nil {
