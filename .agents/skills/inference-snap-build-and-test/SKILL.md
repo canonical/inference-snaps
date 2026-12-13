@@ -7,40 +7,16 @@ description: Build, install, and runtime-verify an inference snap, including eng
 
 ## Purpose
 
-## Host prerequisites (check before building only if harness is running inside a Workshop container)
+## Host prerequisites (check before building)
 
-`snapcraft pack --destructive-mode` is used when the harness runs inside a Workshop container.
-It builds directly on the host, so verify these first and stop-and-report anything missing rather than silently degrading:
+If any of these prerequisites are not met, stop and report the missing requirement before proceeding.
 
 - **OS:** Ubuntu matching the snap `base` (e.g. `core24` ⇒ noble 24.04).
 - **Tools:** `snapcraft`, `snapd` active, `make`, `cmake`, `build-essential`,
-  `git`, plus smoke-test deps `curl`, `jq`, `ss` (iproute2). Install any missing.
-- **Root:** if inside a Workshop container,`--destructive-mode` installs build-packages, so run it under `sudo`.
+  `git`, plus smoke-test deps `curl`, `jq`, `ss` (iproute2).
 - **Disk:** compute the summed size of the model + all model parts/runtime components
-  and require that much free space **on the filesystem backing
-  `/var/lib/snapd/snaps`** (where `snap install` copies artifacts), not just the
-  build dir. A large model can exceed a small container root FS; if so, stop and
-  report that the root FS must be resized (or relocate snapd storage only with
-  explicit approval).
-
-  **Approved snapd-storage relocation (Workshop container).** When the
-  root FS backing `/var/lib/snapd/snaps` is too small but a large volume is
-  mounted (typically `/project`), relocate snapd's snap storage there via a
-  bind-mount before building. This is the established workaround and keeps
-  `snap install` off the small root FS:
-
-  ```bash
-  sudo mkdir -p /project/.snapd-relocate/snaps
-  sudo cp -a /var/lib/snapd/snaps/. /project/.snapd-relocate/snaps/   # preserve existing snaps
-  sudo mount --bind /project/.snapd-relocate/snaps /var/lib/snapd/snaps
-  sudo systemctl restart snapd                                        # re-mount snaps from new backing
-  df -h /var/lib/snapd/snaps                                          # confirm large space now visible
-  ```
-
-  snapcraft's own `parts/`, `stage/`, `prime/` already live in the project dir
-  (on `/project`), so only snapd's storage needs relocating. Add
-  `.snapd-relocate/` to `.gitignore`. Do this only with the space actually
-  available on the large volume; never modify container configuration.
+  and require that much free space on the filesystem backing
+  `/var/lib/snapd/snaps`
 - **GPU:** detect `/dev/nvidia*` / `nvidia-smi` / `/dev/dri`. A GPU engine can
   only be smoke-tested if the matching hardware is present; otherwise it will
   report `compatible: false` and is skipped (not a failure).
@@ -56,7 +32,6 @@ with the exact filename the `model.yaml` layout expects.
 
 1. Build and pack:
    - Run: snapcraft pack
-      - If harness is running inside a Workshop container, run snapcraft pack --destructive-mode
    - Do not use any other command to build or pack the snap, as it may not produce the expected artifacts.
 2. Install artifacts:
    - Run: sudo snap install *.snap *.comp --dangerous
