@@ -239,11 +239,11 @@ func ExampleUseEngine_autoSelectEngine() {
 	// Selecting a compatible model:
 	// ✔ 30m-q4-k-m-gguf: best match
 	// ✘ 26b-q4-k-m-gguf:
-	//   - requires 8.0GiB memory, has 5.0GiB
-	//   - requires 6.0GiB disk space, has 1024.0MiB
+	//   - requires 8G memory, has 5G
+	//   - requires 6G disk space, has 1G
 	// ✘ 30b-a3b-q4-k-m-gguf:
-	//   - requires 5.9TiB memory, has 5.0GiB
-	//   - requires 5.9TiB disk space, has 1024.0MiB
+	//   - requires 5.9T memory, has 5G
+	//   - requires 5.9T disk space, has 1G
 	//
 	// Engine changed to "cpu".
 	// Model changed to "30m-q4-k-m-gguf".
