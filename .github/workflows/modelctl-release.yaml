@@ -4,6 +4,9 @@ on:
   release:
     types: [published]
 
+env:
+  ARCHITECTURES: "amd64 arm64 riscv64"
+
 defaults:
   run:
     working-directory: modelctl
@@ -13,23 +16,7 @@ jobs:
     permissions:
       contents: write # to upload release assets
 
-    strategy:
-      matrix:
-        runner:
-          - name: linux-amd64
-            runs-on: ubuntu-24.04
-            goos: linux
-            goarch: amd64
-
-          - name: linux-arm64
-            runs-on: ubuntu-24.04-arm
-            goos: linux
-            goarch: arm64
-
-    env:
-      ARTIFACT_NAME: "modelctl-${{ matrix.runner.name }}.tar.xz"
-
-    runs-on: ${{ matrix.runner.runs-on }}
+    runs-on: ubuntu-latest
     
     steps:
       - name: Checkout code
@@ -45,30 +32,30 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
-      - name: Create bin directory
-        run: mkdir -p bin
-
-      - name: Build binary
+      - name: Build binaries and generate archives
         env:
-          GOOS: ${{ matrix.runner.goos }}
-          GOARCH: ${{ matrix.runner.goarch }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: make build VERSION="${RELEASE_TAG}" BIN=./bin/modelctl
-
-      - name: Generate artifact
         run: |
+          mkdir -p bin
           cp ./completer/snap.bash ./bin/snap-completer.bash
           cp ./LICENSE ./bin/LICENSE
 
-          # Create archive with LICENSE in root and bin/ subdirectory
-          tar -Jcvf ${{ env.ARTIFACT_NAME }} \
-            -C . LICENSE \
-            -C . bin/modelctl \
-            -C . bin/snap-completer.bash
+          for arch in ${ARCHITECTURES}; do
+            GOOS=linux GOARCH="${arch}" make build VERSION="${RELEASE_TAG}" BIN=./bin/modelctl
+            tar -Jcvf "modelctl-linux-${arch}.tar.xz" \
+              -C . LICENSE \
+              -C . bin/modelctl \
+              -C . bin/snap-completer.bash
+          done
 
-      - name: Upload release asset
+      - name: Upload release assets
         run: |
           # --clobber overwrites existing assets of the same name
-          gh release upload ${{ github.event.release.tag_name }} ${{ env.ARTIFACT_NAME }} --clobber
+          for arch in ${ARCHITECTURES}; do
+            gh release upload "${RELEASE_TAG}" \
+              "modelctl-linux-${arch}.tar.xz" \
+              --clobber
+          done
         env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

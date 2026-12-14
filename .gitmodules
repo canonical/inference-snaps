@@ -90,3 +90,7 @@
 	path = snaps/nemotron-3.5-super-vl
 	url = https://github.com/canonical/nemotron-3.5-super-vl-snap.git
 	branch = main
+[submodule "qwen4-snap"]
+	path = snaps/qwen4
+	url = https://github.com/canonical/qwen4-snap
+	branch = main

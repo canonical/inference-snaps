@@ -94,7 +94,8 @@ func getModelStatus(ctx *Context, activeEngine string) (*map[string]string, []st
 			return nil, nil, fmt.Errorf("loading engine manifest: %w", manifestErr)
 		}
 		if len(engineManifest.Model.Options) > 0 {
-			return nil, []string{SuggestNoActiveModel(activeEngine)}, err
+			notice := fmt.Sprintf("Could not pick a model for %s engine that fits system requirements. Run '%s use-engine --auto' for details", activeEngine, ctx.Snap.InstanceName())
+			return nil, []string{notice}, err
 		}
 		return nil, nil, err
 	}
