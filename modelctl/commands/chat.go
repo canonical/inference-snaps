@@ -59,7 +59,7 @@ func (cmd *chatCommand) run(_ *cobra.Command, _ []string) error {
 	return chatClient.Start()
 }
 
-// checkPreconditions does the same engine and model checks as diagnose, so that
+// checkPreconditions returns an error if no engine or no model is set, so that
 // chat can say what is missing without contacting the server.
 func (cmd *chatCommand) checkPreconditions() error {
 	_, err := common.EngineSettings(cmd.Context)
@@ -69,6 +69,5 @@ func (cmd *chatCommand) checkPreconditions() error {
 	case errors.Is(err, common.ErrNoActiveModel):
 		return errors.New("no model is set: pick a model and retry")
 	}
-	// Leave any other problem to the steps below, as before.
 	return nil
 }
