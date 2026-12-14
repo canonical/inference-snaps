@@ -67,7 +67,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					VendorName: "Intel Corporation",
 				},
 				AdditionalProperties: &intel.GpuProperties{
-					Vram: new(uint64(16 * 1024 * 1024 * 1024)),
+					Vram: 16 * 1024 * 1024 * 1024,
 				},
 			}},
 		}, nil

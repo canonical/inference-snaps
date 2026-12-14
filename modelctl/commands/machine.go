@@ -126,16 +126,16 @@ type ApusysDeviceDetails struct {
 }
 
 type PciAdditionalDeviceProperties struct {
-	Microarchitecture   string  `json:"microarchitecture,omitempty" yaml:"microarchitecture,omitempty"`
-	Vram                *uint64 `json:"vram" yaml:"vram"`
-	ComputeCapability   string  `json:"compute-capability,omitempty" yaml:"compute-capability,omitempty"`
-	NvidiaDriverVersion string  `json:"nvidia-driver-version,omitempty" yaml:"nvidia-driver-version,omitempty"`
+	Microarchitecture   string `json:"microarchitecture,omitempty" yaml:"microarchitecture,omitempty"`
+	Vram                uint64 `json:"vram" yaml:"vram"`
+	ComputeCapability   string `json:"compute-capability,omitempty" yaml:"compute-capability,omitempty"`
+	NvidiaDriverVersion string `json:"nvidia-driver-version,omitempty" yaml:"nvidia-driver-version,omitempty"`
 }
 
 func (a PciAdditionalDeviceProperties) MarshalYAML() (any, error) {
 	var vramOutput string
-	if a.Vram != nil {
-		vramOutput = utils.FmtBytesShort(*a.Vram)
+	if a.Vram != 0 {
+		vramOutput = utils.FmtBytesShort(a.Vram)
 	}
 	return struct {
 		Microarchitecture   string `yaml:"microarchitecture,omitempty"`

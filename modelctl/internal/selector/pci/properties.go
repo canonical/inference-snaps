@@ -14,7 +14,7 @@ import (
 )
 
 // GetVRam returns the VRAM value for a supported GPU property type.
-func GetVRam(device pci.Device) (*uint64, bool) {
+func GetVRam(device pci.Device) (uint64, bool) {
 	switch properties := device.AdditionalProperties.(type) {
 	case *amd.GpuProperties:
 		if properties != nil {
@@ -29,7 +29,7 @@ func GetVRam(device pci.Device) (*uint64, bool) {
 			return properties.Vram, true
 		}
 	}
-	return nil, false
+	return 0, false
 }
 
 func getMicroarchitecture(device pci.Device) (string, bool) {
@@ -85,11 +85,11 @@ func checkVram(manifestDevice engines.Device, hostPciDevice pci.Device) error {
 	if err != nil {
 		return err
 	}
-	if vram, ok := GetVRam(hostPciDevice); ok && vram != nil {
-		if *vram >= vramRequired {
+	if vram, ok := GetVRam(hostPciDevice); ok && vram != 0 {
+		if vram >= vramRequired {
 			return nil
 		} else {
-			return fmt.Errorf("not enough vram: %d", *vram)
+			return fmt.Errorf("not enough vram: %d", vram)
 		}
 	} else {
 		// Hardware Info does not list available vram

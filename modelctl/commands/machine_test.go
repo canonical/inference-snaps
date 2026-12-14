@@ -107,27 +107,28 @@ func Test_newPciAdditionalDeviceProperties(t *testing.T) {
 	}{
 		{
 			name:  "Intel",
-			props: &intel.GpuProperties{Vram: new(uint64(8))},
-			want:  &PciAdditionalDeviceProperties{Vram: new(uint64(8))},
+			props: &intel.GpuProperties{Vram: 8},
+			want:  &PciAdditionalDeviceProperties{Vram: 8},
 		},
 		{
 			name:  "AMD",
-			props: &amd.GpuProperties{Vram: new(uint64(8)), Microarchitecture: "gfx1032"},
-			want:  &PciAdditionalDeviceProperties{Vram: new(uint64(8)), Microarchitecture: "gfx1032"},
+			props: &amd.GpuProperties{Vram: 8, Microarchitecture: "gfx1032"},
+			want:  &PciAdditionalDeviceProperties{Vram: 8, Microarchitecture: "gfx1032"},
 		},
 		{
 			name: "NVIDIA",
 			props: &nvidia.GpuProperties{
-				Vram:              new(uint64(8)),
+				Vram:              8,
 				ComputeCapability: "8.9",
 				DriverVersion:     "580.95.05",
 			},
 			want: &PciAdditionalDeviceProperties{
-				Vram:                new(uint64(8)),
+				Vram:                8,
 				ComputeCapability:   "8.9",
 				NvidiaDriverVersion: "580.95.05",
 			},
 		},
+
 		{name: "unknown properties", props: struct{}{}},
 		{name: "nil properties"},
 	}

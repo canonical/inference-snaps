@@ -61,7 +61,7 @@ func TestCheckGpuVram(t *testing.T) {
 		DeviceId:             0x0,
 		SubvendorId:          nil,
 		SubdeviceId:          nil,
-		AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(5000000000))},
+		AdditionalProperties: &intel.GpuProperties{Vram: 5000000000},
 	}
 
 	testPciDevices := []pciDevice{{Device: hwInfoGpu}}

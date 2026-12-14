@@ -200,7 +200,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &nvidia.GpuProperties{
 						ComputeCapability: "6.1",
-						Vram:              new(uint64(2147483648)),
+						Vram:              2147483648,
 					},
 				},
 			},
@@ -343,7 +343,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Meteor Lake-P [Intel Graphics]",
 						SubvendorName: "Hewlett-Packard Company",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(30592884736))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 30592884736},
 				},
 				{
 					Bus:                  "pci",
@@ -430,7 +430,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &amd.GpuProperties{
 						Microarchitecture: "gfx1032",
-						Vram:              new(uint64(8573157376)),
+						Vram:              8573157376,
 					},
 				},
 			},
@@ -468,7 +468,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "IvyBridge GT2 [HD Graphics 4000]",
 						SubvendorName: "Gigabyte Technology Co., Ltd",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(17179869184))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 17179869184},
 				},
 				{
 					Bus:                  "pci",
@@ -487,7 +487,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &nvidia.GpuProperties{
 						ComputeCapability: "6.1",
-						Vram:              new(uint64(11811160064)),
+						Vram:              11811160064,
 					},
 				},
 				{
@@ -505,7 +505,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "DG2 [Arc A580]",
 						SubvendorName: "ASRock Incorporation",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(8096681984))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 8096681984},
 				},
 			},
 		}, nil
@@ -577,7 +577,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "DG2 [Arc A580]",
 						SubvendorName: "ASRock Incorporation",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(8096681984))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 8096681984},
 				},
 			},
 		}, nil
@@ -650,7 +650,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Battlemage G21 [Arc B580]",
 						SubvendorName: "Intel Corporation",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(12168933376))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 12168933376},
 				},
 			},
 		}, nil
@@ -743,7 +743,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "Raptor Lake-S UHD Graphics",
 						SubvendorName: "CLEVO/KAPOK Computer",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(31002615808))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 31002615808},
 				},
 				{
 					Bus:                  "pci",
@@ -762,7 +762,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &nvidia.GpuProperties{
 						ComputeCapability: "8.9",
-						Vram:              new(uint64(6439305216)),
+						Vram:              6439305216,
 					},
 				},
 			},
@@ -800,7 +800,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "CometLake-U GT2 [UHD Graphics]",
 						SubvendorName: "Dell",
 					},
-					AdditionalProperties: &intel.GpuProperties{Vram: new(uint64(14482374656))},
+					AdditionalProperties: &intel.GpuProperties{Vram: 14482374656},
 				},
 			},
 		}, nil
@@ -896,7 +896,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &amd.GpuProperties{
 						Microarchitecture: "gfx1152",
-						Vram:              new(uint64(8589934592)),
+						Vram:              8589934592,
 					},
 				},
 			},

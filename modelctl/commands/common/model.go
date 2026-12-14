@@ -443,12 +443,12 @@ func getTopGpuVram(machine *machine.Machine, gpuDevices []engines.Device) (uint6
 	if !ok {
 		return 0, isUnifiedMemory, nil
 	}
-	if vram == nil {
+	if vram == 0 {
 		// assume unified memory
 		isUnifiedMemory = true
 		return 0, isUnifiedMemory, nil
 	}
-	return *vram, isUnifiedMemory, nil
+	return vram, isUnifiedMemory, nil
 }
 
 func getSystemMemory(machine *machine.Machine) (uint64, error) {

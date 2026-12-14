@@ -99,7 +99,7 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 	}
 	machine.PCIDevices[0].DeviceClass = 0x0300
 	machine.PCIDevices[0].DeviceId = 0x56a0
-	machine.PCIDevices[0].AdditionalProperties = &intel.GpuProperties{Vram: new(uint64(16 * 1024 * 1024 * 1024))}
+	machine.PCIDevices[0].AdditionalProperties = &intel.GpuProperties{Vram: 16 * 1024 * 1024 * 1024}
 	if err := cmd.switchEngineWithMachine("intel-gpu", machine); err != nil {
 		panic(err)
 	}

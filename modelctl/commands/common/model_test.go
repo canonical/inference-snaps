@@ -256,7 +256,7 @@ func TestSelectModelMemory(t *testing.T) {
 		totalMemory   uint64
 		availableDisk uint64
 		gpu           bool
-		vram          *uint64
+		vram          uint64
 		wantModel     string
 		wantErr       error
 	}{
@@ -266,10 +266,10 @@ func TestSelectModelMemory(t *testing.T) {
 		{name: "no model fits RAM", options: []string{"small", "large"}, totalMemory: 1, availableDisk: 100, wantErr: ErrInsufficientMemoryForModel},
 		{name: "no model fits disk", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 1, wantErr: ErrInsufficientDiskSpaceForModel},
 		{name: "memory defaults to disk size", options: []string{"implicit"}, totalMemory: 8, availableDisk: 100, wantErr: ErrInsufficientMemoryForModel},
-		{name: "preferred exceeds VRAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 100, availableDisk: 100, gpu: true, vram: new(uint64(8)), wantModel: "small"},
-		{name: "no model fits VRAM", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 100, gpu: true, vram: new(uint64(1)), wantErr: ErrInsufficientMemoryForModel},
-		{name: "exact VRAM fit", options: []string{"large"}, totalMemory: 1, availableDisk: 100, gpu: true, vram: new(uint64(16)), wantModel: "large"},
-		{name: "unified memory uses RAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 8, availableDisk: 100, gpu: true, wantModel: "small"},
+		{name: "preferred exceeds VRAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 100, availableDisk: 100, gpu: true, vram: 8, wantModel: "small"},
+		{name: "no model fits VRAM", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 100, gpu: true, vram: 1, wantErr: ErrInsufficientMemoryForModel},
+		{name: "exact VRAM fit", options: []string{"large"}, totalMemory: 1, availableDisk: 100, gpu: true, vram: 16, wantModel: "large"},
+		{name: "unknown VRAM assumes unified memory", options: []string{"small", "large"}, preferred: "large", totalMemory: 8, availableDisk: 100, gpu: true, wantModel: "small"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			modelsDir := t.TempDir()
@@ -558,7 +558,7 @@ func TestGetTopGpuVram(t *testing.T) {
 					DeviceName: "UHD Graphics 630",
 				},
 				AdditionalProperties: &intel.GpuProperties{
-					Vram: new(uint64(4 * 1024 * 1024 * 1024)),
+					Vram: 4 * 1024 * 1024 * 1024,
 				},
 			},
 		}}
@@ -597,7 +597,7 @@ func TestGetTopGpuVram(t *testing.T) {
 		t.Errorf("got top VRAM %d, want %d", topVram, vramInt)
 	}
 	if isUnified {
-		t.Errorf("got isUnified = true, want false")
+		t.Error("known VRAM must not imply unified memory")
 	}
 	m.PCIDevices[0].DeviceId = 0x0000
 	topVram, _, err = getTopGpuVram(m, devices)
@@ -609,7 +609,7 @@ func TestGetTopGpuVram(t *testing.T) {
 	}
 }
 
-func TestGetTopGpuVram_NvidiaUnifiedMemory(t *testing.T) {
+func TestGetTopGpuVram_NvidiaUnknownMemory(t *testing.T) {
 	vendorID := utils.HexInt(pci.VendorNvidia)
 	deviceID := utils.HexInt(0x1234)
 	hostMachine := &machine.Machine{
@@ -617,7 +617,7 @@ func TestGetTopGpuVram_NvidiaUnifiedMemory(t *testing.T) {
 			DeviceClass:          0x0300,
 			VendorId:             pci.VendorNvidia,
 			DeviceId:             uint16(deviceID),
-			AdditionalProperties: &nvidia.GpuProperties{Vram: nil},
+			AdditionalProperties: &nvidia.GpuProperties{},
 		}},
 	}
 	gpuDevices := []engines.Device{{
@@ -632,9 +632,9 @@ func TestGetTopGpuVram_NvidiaUnifiedMemory(t *testing.T) {
 		t.Fatalf("getTopGpuVram returned error: %v", err)
 	}
 	if vram != 0 {
-		t.Errorf("got VRAM %d, want 0 for unified memory", vram)
+		t.Errorf("got VRAM %d, want 0 for unknown memory", vram)
 	}
 	if !isUnified {
-		t.Error("got isUnified = false, want true for NVIDIA with nil VRAM")
+		t.Error("unknown VRAM should retain the unified memory assumption")
 	}
 }
