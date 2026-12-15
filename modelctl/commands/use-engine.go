@@ -302,6 +302,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
+			fmt.Println()
 			return cmd.noCompatibleModel(*newEngineManifest)
 		}
 		return nil
