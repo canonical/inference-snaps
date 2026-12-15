@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -1056,5 +1057,50 @@ func TestSwitchToPreinstalledEngineAndModel(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSwitchEngineAndModel_autoHintsSmallestModel(t *testing.T) {
+	setupSnapComponents(t, "runtime-llama-cpp-cpu")
+	cmd := newUseEngineCmd()
+	cmd.auto = true
+
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+
+	oldStderr := os.Stderr
+	os.Stderr = w
+	err = cmd.switchEngineAndModel("cpu", "")
+	os.Stderr = oldStderr
+	if closeErr := w.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil {
+		t.Fatalf("switchEngineAndModel() error = %v, want nil", err)
+	}
+
+	output, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Hint: No model is selected. Pick the smallest one by running \"<snap-instance-name> use-model 30m-q4-k-m-gguf\"\n"
+	if string(output) != want {
+		t.Errorf("stderr = %q, want %q", output, want)
+	}
+}
+
+func TestSwitchEngineAndModel_manualError(t *testing.T) {
+	setupSnapComponents(t, "runtime-llama-cpp-cpu")
+	cmd := newUseEngineCmd()
+	err := cmd.switchEngineAndModel("cpu", "")
+	if err == nil {
+		t.Fatalf("switchEngineAndModel() error = nil, want an error")
+	}
+	want := "cannot find a model for \"cpu\" that fits system requirements: pick a model manually"
+	if err.Error() != want {
+		t.Errorf("error = %q, want %q", err.Error(), want)
 	}
 }
