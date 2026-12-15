@@ -1069,7 +1069,11 @@ func TestSwitchEngineAndModel_autoHintsSmallestModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	defer func() {
+		if err := r.Close(); err != nil {
+			t.Errorf("closing stderr pipe reader: %v", err)
+		}
+	}()
 
 	oldStderr := os.Stderr
 	os.Stderr = w
