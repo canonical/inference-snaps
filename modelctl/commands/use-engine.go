@@ -299,27 +299,10 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		return nil
 	}
 
-	smallestModelManifestSize := ^uint64(0)
-	smallestModelID := ""
-	for _, modelID := range newEngineManifest.Model.Options {
-		modelManifest, err := models.LoadManifest(cmd.ModelsDir, modelID)
-		if err != nil {
-			return fmt.Errorf("loading model manifest: %v", err)
-		}
-		modelManifestSize, err := utils.StringToBytes(modelManifest.DiskSize)
-		if err != nil {
-			return fmt.Errorf("parsing model disk size: %v", err)
-		}
-		if modelManifestSize < smallestModelManifestSize {
-			smallestModelManifestSize = modelManifestSize
-			smallestModelID = modelManifest.Name
-		}
-	}
-
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-			return cmd.noCompatibleModel(newEngineName, smallestModelID)
+			return cmd.noCompatibleModel(*newEngineManifest)
 		}
 		return nil
 	}
@@ -353,7 +336,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 
 	// The engine requires a model but none could be selected
 	if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-		return cmd.noCompatibleModel(newEngineName, smallestModelID)
+		return cmd.noCompatibleModel(*newEngineManifest)
 	}
 
 	// Ask if the user wants to restart
@@ -368,11 +351,27 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 }
 
 // noCompatibleModel reports that no model fits the system requirements.
-// When auto selecting it only prints the error so that it doesn't fail at install time (called by the hooks).
-func (cmd *useEngineCommand) noCompatibleModel(engineName string, suggestedModel string) error {
-	err := common.ErrNoCompatibleModelForEngine(engineName)
+// When auto selecting it only prints a Hint so that it doesn't fail at install time (called by the hooks).
+func (cmd *useEngineCommand) noCompatibleModel(enginemanifest engines.Manifest) error {
+	err := common.ErrNoCompatibleModelForEngine(enginemanifest.Name)
 	if cmd.auto {
-		fmt.Fprintln(os.Stderr, common.SuggestSmallestModel(suggestedModel))
+		smallestModelManifestSize := ^uint64(0)
+		smallestModelID := ""
+		for _, modelID := range enginemanifest.Model.Options {
+			modelManifest, err := models.LoadManifest(cmd.ModelsDir, modelID)
+			if err != nil {
+				return fmt.Errorf("loading model manifest: %v", err)
+			}
+			modelManifestSize, err := utils.StringToBytes(modelManifest.DiskSize)
+			if err != nil {
+				return fmt.Errorf("parsing model disk size: %v", err)
+			}
+			if modelManifestSize < smallestModelManifestSize {
+				smallestModelManifestSize = modelManifestSize
+				smallestModelID = modelManifest.Name
+			}
+		}
+		fmt.Fprintln(os.Stderr, common.SuggestSmallestModel(smallestModelID))
 		return nil
 	}
 	return err
