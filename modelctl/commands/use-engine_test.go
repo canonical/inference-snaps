@@ -1090,7 +1090,7 @@ func TestSwitchEngineAndModel_autoHintsSmallestModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Hint: No model is selected. Pick the smallest one by running \"<snap-instance-name> use-model 30m-q4-k-m-gguf\"\n"
+	want := "No model selected.\n\nHint: Pick the smallest one by running \"<snap-instance-name> use-model 30m-q4-k-m-gguf\"\n"
 	if string(output) != want {
 		t.Errorf("stderr = %q, want %q", output, want)
 	}

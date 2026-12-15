@@ -374,6 +374,8 @@ func (cmd *useEngineCommand) noCompatibleModel(engineManifest engines.Manifest) 
 			smallestModelName = modelManifest.Name
 		}
 	}
+	fmt.Fprintln(os.Stderr, "No model selected.")
+	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, common.SuggestSmallestModel(smallestModelName))
 	return nil
 }
