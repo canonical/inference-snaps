@@ -104,3 +104,11 @@ func SuggestNotEnoughSpaceForModel(activeEngine string) string {
 func SuggestBetterEngine(engine string) string {
 	return fmt.Sprintf("The active engine is not the best fit for your machine. Try %s.", engine)
 }
+
+func SuggestSmallestModel(smallestModel string) string {
+	instanceName := snap.InstanceName()
+	if instanceName == "" { // not a snap
+		instanceName = "<snap-instance-name>"
+	}
+	return fmt.Sprintf("Hint: No model is selected. Pick the smallest one by running \"sudo %s use-model %s\".", instanceName, smallestModel)
+}

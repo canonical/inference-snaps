@@ -299,10 +299,27 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		return nil
 	}
 
+	smallestModelManifestSize := ^uint64(0)
+	smallestModelID := ""
+	for _, modelID := range newEngineManifest.Model.Options {
+		modelManifest, err := models.LoadManifest(cmd.ModelsDir, modelID)
+		if err != nil {
+			return fmt.Errorf("loading model manifest: %v", err)
+		}
+		modelManifestSize, err := utils.StringToBytes(modelManifest.DiskSize)
+		if err != nil {
+			return fmt.Errorf("parsing model disk size: %v", err)
+		}
+		if modelManifestSize < smallestModelManifestSize {
+			smallestModelManifestSize = modelManifestSize
+			smallestModelID = modelManifest.Name
+		}
+	}
+
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-			return cmd.noCompatibleModel(newEngineName)
+			return cmd.noCompatibleModel(newEngineName, smallestModelID)
 		}
 		return nil
 	}
@@ -336,7 +353,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 
 	// The engine requires a model but none could be selected
 	if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-		return cmd.noCompatibleModel(newEngineName)
+		return cmd.noCompatibleModel(newEngineName, smallestModelID)
 	}
 
 	// Ask if the user wants to restart
@@ -352,10 +369,10 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 
 // noCompatibleModel reports that no model fits the system requirements.
 // When auto selecting it only prints the error so that it doesn't fail at install time (called by the hooks).
-func (cmd *useEngineCommand) noCompatibleModel(engineName string) error {
+func (cmd *useEngineCommand) noCompatibleModel(engineName string, suggestedModel string) error {
 	err := common.ErrNoCompatibleModelForEngine(engineName)
 	if cmd.auto {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, common.SuggestSmallestModel(suggestedModel))
 		return nil
 	}
 	return err
