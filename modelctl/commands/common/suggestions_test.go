@@ -70,3 +70,10 @@ func TestSuggestBetterEngine(t *testing.T) {
 		t.Errorf("SuggestBetterEngine() = %q, want %q", got, want)
 	}
 }
+
+func TestSuggestSmallestModel(t *testing.T) {
+	want := "Hint: No model is selected. Pick the smallest one by running \"<snap-instance-name> use-model smallest-model\"."
+	if got := SuggestSmallestModel("smallest-model"); got != want {
+		t.Errorf("SuggestSmallestModel() = %q, want %q", got, want)
+	}
+}

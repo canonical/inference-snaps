@@ -110,5 +110,5 @@ func SuggestSmallestModel(smallestModel string) string {
 	if instanceName == "" { // not a snap
 		instanceName = "<snap-instance-name>"
 	}
-	return fmt.Sprintf("Hint: No model is selected. Pick the smallest one by running \"sudo %s use-model %s\".", instanceName, smallestModel)
+	return fmt.Sprintf("Hint: No model is selected. Pick the smallest one by running \"%s use-model %s\".", instanceName, smallestModel)
 }
