@@ -302,7 +302,8 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-			return cmd.noCompatibleModel(newEngineName)
+			fmt.Println()
+			return cmd.noCompatibleModel(*newEngineManifest)
 		}
 		return nil
 	}
@@ -336,7 +337,7 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 
 	// The engine requires a model but none could be selected
 	if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-		return cmd.noCompatibleModel(newEngineName)
+		return cmd.noCompatibleModel(*newEngineManifest)
 	}
 
 	// Ask if the user wants to restart
@@ -351,14 +352,32 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 }
 
 // noCompatibleModel reports that no model fits the system requirements.
-// When auto selecting it only prints the error so that it doesn't fail at install time (called by the hooks).
-func (cmd *useEngineCommand) noCompatibleModel(engineName string) error {
-	err := common.ErrNoCompatibleModelForEngine(engineName)
-	if cmd.auto {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		return nil
+// When auto selecting it only prints a Hint so that it doesn't fail at install time (called by the hooks).
+func (cmd *useEngineCommand) noCompatibleModel(engineManifest engines.Manifest) error {
+	if !cmd.auto {
+		return common.ErrNoCompatibleModelForEngine(engineManifest.Name)
 	}
-	return err
+
+	smallestModelSize := ^uint64(0)
+	smallestModelName := ""
+	for _, modelName := range engineManifest.Model.Options {
+		modelManifest, err := models.LoadManifest(cmd.ModelsDir, modelName)
+		if err != nil {
+			return fmt.Errorf("loading model manifest: %v", err)
+		}
+		modelSize, err := utils.StringToBytes(modelManifest.DiskSize)
+		if err != nil {
+			return fmt.Errorf("parsing model disk size: %v", err)
+		}
+		if modelSize < smallestModelSize {
+			smallestModelSize = modelSize
+			smallestModelName = modelManifest.Name
+		}
+	}
+	fmt.Fprintln(os.Stderr, "No model selected.")
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, common.SuggestSmallestModel(smallestModelName))
+	return nil
 }
 
 func (cmd *useEngineCommand) fixActiveEngine() error {
