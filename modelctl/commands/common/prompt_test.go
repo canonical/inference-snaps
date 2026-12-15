@@ -156,7 +156,7 @@ func ExamplePromptRestartToApplyChanges_confirmed() {
 	})
 
 	// Output:
-	// Restart mock-snap to apply the changes? [Y/n] [mock] Restarting all services
+	// (Re)start mock-snap now to apply the changes? [Y/n] [mock] Restarting all services
 	// -> <nil>
 }
 
@@ -166,7 +166,7 @@ func ExamplePromptRestartToApplyChanges_declined() {
 	})
 
 	// Output:
-	// Restart mock-snap to apply the changes? [Y/n] -> <nil>
+	// (Re)start mock-snap now to apply the changes? [Y/n] -> <nil>
 }
 
 func ExamplePromptRestartToApplyChanges_assumeYes() {
@@ -186,4 +186,65 @@ func TestPromptRestartToApplyChangesWithoutResponse(t *testing.T) {
 			t.Errorf("expected %q, got: %v", ErrNoPromptResponse, err)
 		}
 	})
+}
+
+// rateLimitedRestart matches the systemd start-limit failure snapctl returns
+// when a restart is attempted inside the failed rate-limit window.
+const rateLimitedRestart = "Job for snap.modelctl-test.server.service failed because start of the service was attempted too often."
+
+type countingRestartSnap struct {
+	snap.Snap
+	errs  []error
+	calls int
+}
+
+func (s *countingRestartSnap) Restart(service ...string) error {
+	s.calls++
+	if len(s.errs) == 0 {
+		return nil
+	}
+	err := s.errs[0]
+	s.errs = s.errs[1:]
+	return err
+}
+
+func TestPromptRestartRetriesAfterRateLimit(t *testing.T) {
+	server := &countingRestartSnap{
+		Snap: snap.Mock(),
+		errs: []error{errors.New(rateLimitedRestart)},
+	}
+	if err := PromptRestartToApplyChanges(&Context{Snap: server}, true); err != nil {
+		t.Fatalf("retry should succeed, got %v (calls=%d)", err, server.calls)
+	}
+	if server.calls != 2 {
+		t.Fatalf("got %d restart calls, want 2", server.calls)
+	}
+}
+
+func TestPromptRestartReturnsErrorWhenRetryStillRateLimited(t *testing.T) {
+	server := &countingRestartSnap{
+		Snap: snap.Mock(),
+		errs: []error{errors.New(rateLimitedRestart), errors.New(rateLimitedRestart)},
+	}
+	err := PromptRestartToApplyChanges(&Context{Snap: server}, true)
+	if err == nil {
+		t.Fatal("expected error when the retry is still rate-limited")
+	}
+	if server.calls != 2 {
+		t.Fatalf("got %d restart calls, want 2", server.calls)
+	}
+}
+
+func TestPromptRestartDoesNotRetryOtherErrors(t *testing.T) {
+	server := &countingRestartSnap{
+		Snap: snap.Mock(),
+		errs: []error{errors.New("permission denied")},
+	}
+	err := PromptRestartToApplyChanges(&Context{Snap: server}, true)
+	if err == nil {
+		t.Fatal("expected restart error")
+	}
+	if server.calls != 1 {
+		t.Fatalf("got %d restart calls, want 1", server.calls)
+	}
 }

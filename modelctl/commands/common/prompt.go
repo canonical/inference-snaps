@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 )
 
 // readLine reads one byte at a time so input past the line stays unread for other readers of stdin.
@@ -78,7 +79,7 @@ func PromptlnEnter(action string) bool {
 
 func PromptRestartToApplyChanges(ctx *Context, assumeYes bool) error {
 	if !assumeYes {
-		msg := fmt.Sprintf("Restart %s to apply the changes?", ctx.Snap.InstanceName())
+		msg := fmt.Sprintf("(Re)start %s now to apply the changes?", ctx.Snap.InstanceName())
 		restart, err := PromptYN(msg, true)
 		if err != nil {
 			return fmt.Errorf("changes are saved but %s was not restarted to apply them: %w", ctx.Snap.InstanceName(), err)
@@ -88,8 +89,21 @@ func PromptRestartToApplyChanges(ctx *Context, assumeYes bool) error {
 		}
 	}
 
-	if err := ctx.Snap.Restart(); err != nil {
+	if err := restartSnap(ctx); err != nil {
 		return fmt.Errorf("restarting snap: %v", err)
 	}
 	return nil
+}
+
+// restartSnap restarts the snap services. systemd rejects a restart while the
+// unit is still inside its start rate-limit window (10s by default). Wait for
+// that window and try once more.
+func restartSnap(ctx *Context) error {
+	err := ctx.Snap.Restart()
+	if err == nil || !strings.Contains(err.Error(), "attempted too often") {
+		return err
+	}
+	fmt.Println("Restart was rate-limited; retrying in 10 seconds.")
+	time.Sleep(10 * time.Second)
+	return ctx.Snap.Restart()
 }
