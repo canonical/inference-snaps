@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
@@ -28,6 +29,10 @@ func Chat(ctx *common.Context) *cobra.Command {
 }
 
 func (cmd *chatCommand) run(_ *cobra.Command, _ []string) error {
+	if err := cmd.checkPreconditions(); err != nil {
+		return err
+	}
+
 	chatBaseUrl, err := common.OpenAiBaseUrl(cmd.Context)
 	if err != nil {
 		return fmt.Errorf("getting OpenAI base URL: %v", err)
@@ -52,4 +57,17 @@ func (cmd *chatCommand) run(_ *cobra.Command, _ []string) error {
 	chatClient := common.ChatClient(chatBaseUrl, "", cmd.Verbose)
 
 	return chatClient.Start()
+}
+
+// checkPreconditions returns an error if no engine or no model is set, so that
+// chat can say what is missing without contacting the server.
+func (cmd *chatCommand) checkPreconditions() error {
+	_, err := common.EngineSettings(cmd.Context)
+	switch {
+	case errors.Is(err, common.ErrNoActiveEngine):
+		return errors.New("no engine is set: pick an engine and retry")
+	case errors.Is(err, common.ErrNoActiveModel):
+		return errors.New("no model is set: pick a model and retry")
+	}
+	return nil
 }
