@@ -580,6 +580,18 @@ func TestServerWsUnixSocketEntrypoint(t *testing.T) {
 	}
 }
 
+func TestOpenAiBaseUrlNoActiveEngine(t *testing.T) {
+	ctx := &Context{Cache: storage.NewMockCache()}
+
+	got, err := OpenAiBaseUrl(ctx)
+	if !errors.Is(err, ErrNoActiveEngine) {
+		t.Fatalf("got error %v, want %v", err, ErrNoActiveEngine)
+	}
+	if got != "" {
+		t.Fatalf("got %q, want empty URL", got)
+	}
+}
+
 func TestOpenAiBaseUrl(t *testing.T) {
 	testCases := []struct {
 		name        string
