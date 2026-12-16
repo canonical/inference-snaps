@@ -269,7 +269,7 @@ func TestSelectModelMemory(t *testing.T) {
 		{name: "preferred exceeds VRAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 100, availableDisk: 100, gpu: true, vram: 8, wantModel: "small"},
 		{name: "no model fits VRAM", options: []string{"small", "large"}, totalMemory: 100, availableDisk: 100, gpu: true, vram: 1, wantErr: ErrInsufficientMemoryForModel},
 		{name: "exact VRAM fit", options: []string{"large"}, totalMemory: 1, availableDisk: 100, gpu: true, vram: 16, wantModel: "large"},
-		{name: "unknown VRAM assumes unified memory", options: []string{"small", "large"}, preferred: "large", totalMemory: 8, availableDisk: 100, gpu: true, wantModel: "small"},
+		{name: "unified memory uses RAM", options: []string{"small", "large"}, preferred: "large", totalMemory: 8, availableDisk: 100, gpu: true, wantModel: "small"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			modelsDir := t.TempDir()
@@ -597,7 +597,7 @@ func TestGetTopGpuVram(t *testing.T) {
 		t.Errorf("got top VRAM %d, want %d", topVram, vramInt)
 	}
 	if isUnified {
-		t.Error("known VRAM must not imply unified memory")
+		t.Errorf("got isUnified = true, want false")
 	}
 	m.PCIDevices[0].DeviceId = 0x0000
 	topVram, _, err = getTopGpuVram(m, devices)
@@ -609,32 +609,29 @@ func TestGetTopGpuVram(t *testing.T) {
 	}
 }
 
-func TestGetTopGpuVram_NvidiaUnknownMemory(t *testing.T) {
-	vendorID := utils.HexInt(pci.VendorNvidia)
-	deviceID := utils.HexInt(0x1234)
-	hostMachine := &machine.Machine{
-		PCIDevices: []pci.Device{{
-			DeviceClass:          0x0300,
-			VendorId:             pci.VendorNvidia,
-			DeviceId:             uint16(deviceID),
-			AdditionalProperties: &nvidia.GpuProperties{},
-		}},
-	}
-	gpuDevices := []engines.Device{{
-		Type:     "gpu",
-		Bus:      "pci",
-		VendorId: &vendorID,
-		DeviceId: &deviceID,
+func TestGetTopGpuVramDriverVersion(t *testing.T) {
+	constraint := ">=580"
+	devices := []engines.Device{{Type: "gpu", DriverVersion: &constraint}}
+	m := &machine.Machine{PCIDevices: []pci.Device{
+		{Slot: "old", BusNumber: 2, DeviceClass: 0x0300, VendorId: 0x10de,
+			AdditionalProperties: &nvidia.GpuProperties{
+				Vram:          uint64(16_000_000_000),
+				DriverVersion: "570.0",
+			}},
+		{Slot: "new", BusNumber: 1, DeviceClass: 0x0300, VendorId: 0x10de,
+			AdditionalProperties: &nvidia.GpuProperties{
+				Vram:          uint64(8_000_000_000),
+				DriverVersion: "580.95.05",
+			}},
 	}}
+	vram, _, err := getTopGpuVram(m, devices)
+	if err != nil || vram != 8_000_000_000 {
+		t.Fatalf("got vram %d, error %v; want compatible GPU's vram", vram, err)
+	}
 
-	vram, isUnified, err := getTopGpuVram(hostMachine, gpuDevices)
-	if err != nil {
-		t.Fatalf("getTopGpuVram returned error: %v", err)
-	}
-	if vram != 0 {
-		t.Errorf("got VRAM %d, want 0 for unknown memory", vram)
-	}
-	if !isUnified {
-		t.Error("unknown VRAM should retain the unified memory assumption")
+	m.PCIDevices[1].AdditionalProperties.(*nvidia.GpuProperties).DriverVersion = "570.0"
+	_, _, err = getTopGpuVram(m, devices)
+	if !errors.Is(err, ErrNoSuitableGpuDevice) {
+		t.Fatalf("got error %v, want ErrNoSuitableGpuDevice", err)
 	}
 }

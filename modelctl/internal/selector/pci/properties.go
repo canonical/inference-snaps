@@ -14,7 +14,8 @@ import (
 	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 )
 
-// GetVRam returns the VRAM value for a supported GPU property type.
+// GetVRam returns the VRAM value when GPU properties report it.
+// A reported value of zero means unified memory; no GPU properties means VRAM is absent.
 func GetVRam(device pci.Device) (uint64, bool) {
 	switch properties := device.AdditionalProperties.(type) {
 	case *amd.GpuProperties:
@@ -92,16 +93,17 @@ func checkVram(manifestDevice engines.Device, hostPciDevice pci.Device) error {
 	if err != nil {
 		return err
 	}
-	if vram, ok := GetVRam(hostPciDevice); ok && vram != 0 {
-		if vram >= vramRequired {
-			return nil
-		} else {
-			return fmt.Errorf("not enough vram: %d", vram)
-		}
-	} else {
-		// Hardware Info does not list available vram
+	vram, ok := GetVRam(hostPciDevice)
+	if !ok {
 		return fmt.Errorf("vram not reported")
 	}
+	if vram == 0 {
+		return nil
+	}
+	if vram >= vramRequired {
+		return nil
+	}
+	return fmt.Errorf("not enough vram: %d", vram)
 }
 
 func checkMicroarchitecture(microArchRequired string, hostPciDevice pci.Device) error {
@@ -142,11 +144,29 @@ func checkComputeCapability(constraintRequired string, hostPciDevice pci.Device)
 func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) error {
 	switch hostPciDevice.VendorId {
 	case constants.PciVendorNvidia:
-		properties, ok := hostPciDevice.AdditionalProperties.(*nvidia.GpuProperties)
-		if !ok || properties == nil {
+		var driverString string
+		switch properties := hostPciDevice.AdditionalProperties.(type) {
+		case *nvidia.GpuProperties:
+			if properties == nil {
+				return fmt.Errorf("NVIDIA driver version not reported")
+			}
+			driverString = properties.DriverVersion
+		case map[string]any:
+			if properties == nil {
+				return fmt.Errorf("NVIDIA driver version not reported")
+			}
+			driver, ok := properties["nvidia-driver-version"]
+			if !ok {
+				return fmt.Errorf("NVIDIA driver version not reported")
+			}
+			var typeOk bool
+			driverString, typeOk = driver.(string)
+			if !typeOk {
+				return fmt.Errorf("invalid NVIDIA driver version type: %T", driver)
+			}
+		default:
 			return fmt.Errorf("NVIDIA driver version not reported")
 		}
-		driverString := properties.DriverVersion
 		if driverString == "" {
 			return fmt.Errorf("NVIDIA driver version not reported")
 		}

@@ -2,15 +2,12 @@ package commands
 
 import (
 	"encoding/json"
-	"reflect"
+	"os"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
-	"github.com/canonical/lscompute/pkg/machine/device/pci/amd"
-	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
-	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -103,73 +100,56 @@ func Example_machineCommand_printMachineYaml() {
 	//       subvendor-name: Hewlett-Packard Company
 }
 
-func Test_newPciAdditionalDeviceProperties(t *testing.T) {
-	tests := []struct {
-		name  string
-		props any
-		want  *PciAdditionalDeviceProperties
-	}{
-		{
-			name:  "Intel",
-			props: &intel.GpuProperties{Vram: 8},
-			want:  &PciAdditionalDeviceProperties{Vram: 8},
-		},
-		{
-			name:  "AMD",
-			props: &amd.GpuProperties{Vram: 8, Microarchitecture: "gfx1032"},
-			want:  &PciAdditionalDeviceProperties{Vram: 8, Microarchitecture: "gfx1032"},
-		},
-		{
-			name: "NVIDIA",
-			props: &nvidia.GpuProperties{
-				Vram:              8,
-				ComputeCapability: "8.9",
-				DriverVersion:     "580.95.05",
-			},
-			want: &PciAdditionalDeviceProperties{
-				Vram:              8,
-				ComputeCapability: "8.9",
-				DriverVersion:     "580.95.05",
-			},
-		},
+func Test_newPciAdditionalDeviceProperties_invalidVRAM(t *testing.T) {
+	stderr, err := os.CreateTemp(t.TempDir(), "stderr-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalStderr := os.Stderr
+	os.Stderr = stderr
+	t.Cleanup(func() {
+		os.Stderr = originalStderr
+		stderr.Close()
+	})
 
-		{name: "unknown properties", props: struct{}{}},
-		{name: "nil properties"},
+	properties := newPciAdditionalDeviceProperties(map[string]any{"vram": "8G"})
+	if properties != nil {
+		t.Errorf("expected nil properties for invalid VRAM, got %+v", properties)
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			got := newPciAdditionalDeviceProperties(test.props)
-			if !reflect.DeepEqual(got, test.want) {
-				t.Errorf("newPciAdditionalDeviceProperties() = %+v, want %+v", got, test.want)
-			}
-		})
+	output, err := os.ReadFile(stderr.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Warning: it was not possible to parse VRAM value: expected uint64, got string (8G).\n"
+	if string(output) != want {
+		t.Errorf("warning = %q, want %q", output, want)
 	}
 }
 
 func TestMachineNvidiaDriverVersion(t *testing.T) {
 	tests := []struct {
 		name       string
-		properties any
+		properties map[string]any
 		wantDriver bool
 	}{
 		{
 			name:       "driver version only",
-			properties: &nvidia.GpuProperties{DriverVersion: "580.159.03"},
+			properties: map[string]any{"nvidia-driver-version": "580.159.03"},
 			wantDriver: true,
 		},
 		{
 			name: "driver version with other properties",
-			properties: &nvidia.GpuProperties{
-				DriverVersion:     "580.159.03",
-				ComputeCapability: "8.6",
-				Vram:              uint64(12 * 1024 * 1024 * 1024),
+			properties: map[string]any{
+				"nvidia-driver-version": "580.159.03",
+				"compute-capability":    "8.6",
+				"vram":                  uint64(12 * 1024 * 1024 * 1024),
 			},
 			wantDriver: true,
 		},
 		{
 			name:       "driver version absent",
-			properties: &nvidia.GpuProperties{ComputeCapability: "8.6"},
+			properties: map[string]any{"compute-capability": "8.6"},
 		},
 	}
 	formats := []struct {
@@ -208,8 +188,7 @@ func TestMachineNvidiaDriverVersion(t *testing.T) {
 				if tt.wantDriver && version != "580.159.03" {
 					t.Errorf("driver version = %v, want 580.159.03", version)
 				}
-				nvidiaProperties, _ := tt.properties.(*nvidia.GpuProperties)
-				if nvidiaProperties != nil && nvidiaProperties.ComputeCapability != "" && props["compute-capability"] != "8.6" {
+				if tt.properties["compute-capability"] != nil && props["compute-capability"] != "8.6" {
 					t.Errorf("compute capability = %v, want 8.6", props["compute-capability"])
 				}
 			})
