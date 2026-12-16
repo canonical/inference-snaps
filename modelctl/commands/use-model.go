@@ -15,8 +15,9 @@ type useModelCommand struct {
 	*common.Context
 
 	// flags
-	assumeYes bool
-	noRestart bool
+	assumeYes           bool
+	noRestart           bool
+	noInstallComponents bool
 }
 
 func UseModel(ctx *common.Context) *cobra.Command {
@@ -36,6 +37,7 @@ func UseModel(ctx *common.Context) *cobra.Command {
 	// flags
 	cobraCmd.Flags().BoolVar(&cmd.assumeYes, "assume-yes", false, "assume yes for all prompts")
 	cobraCmd.Flags().BoolVar(&cmd.noRestart, "no-restart", false, "do not restart the snap after changing model")
+	cobraCmd.Flags().BoolVar(&cmd.noInstallComponents, "no-install-components", false, "do not install missing components")
 
 	return cobraCmd
 }
@@ -99,13 +101,17 @@ func (cmd *useModelCommand) switchModel(modelNameOrAlias string) error {
 		return fmt.Errorf("%s: %w", "loading engine manifest", err)
 	}
 
-	cancelledByUser, err := common.InstallMissingComponents(cmd.Context, cmd.assumeYes, engineManifest, modelManifest)
-	if err != nil {
-		return fmt.Errorf("installing missing components: %v", err)
-	}
-
-	if cancelledByUser {
-		return nil
+	// Check for missing components. A caller that installs them itself (an
+	// install hook, or a service that must not block on snapd) passes
+	// --no-install-components and still gets the model selected.
+	if !cmd.noInstallComponents {
+		cancelledByUser, err := common.InstallMissingComponents(cmd.Context, cmd.assumeYes, engineManifest, modelManifest)
+		if err != nil {
+			return fmt.Errorf("installing missing components: %v", err)
+		}
+		if cancelledByUser {
+			return nil
+		}
 	}
 
 	activeModelId, err := cmd.Cache.GetActiveModel()
