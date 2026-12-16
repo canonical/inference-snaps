@@ -228,13 +228,13 @@ The packaging run generated a PR description together with the build outputs.
 Before you open a pull request, confirm that the packaging matches what you intended:
 
 ```{terminal}
-qwen3-5 list-engines
+qwen3-5 engines
 
 cpu
 ```
 
 ```{terminal}
-qwen3-5 list-models
+qwen3-5 models
 
 model-q4-k-xl-gguf
 ```

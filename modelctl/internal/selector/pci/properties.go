@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Masterminds/semver/v3"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/constants"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector/weights"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
@@ -77,6 +78,12 @@ func checkProperties(manifestDevice engines.Device, hostPciDevice pci.Device) (i
 		extraScore += weights.GpuComputeCapability
 	}
 
+	if manifestDevice.DriverVersion != nil {
+		if err := checkDriverVersion(*manifestDevice.DriverVersion, hostPciDevice); err != nil {
+			return 0, fmt.Errorf("checking driver-version: %w", err)
+		}
+	}
+
 	return extraScore, nil
 }
 
@@ -130,4 +137,28 @@ func checkComputeCapability(constraintRequired string, hostPciDevice pci.Device)
 
 	// Hardware Info does not list a compute capability
 	return fmt.Errorf("compute-capability not reported")
+}
+
+func checkDriverVersion(constraintRequired string, hostPciDevice pci.Device) error {
+	switch hostPciDevice.VendorId {
+	case constants.PciVendorNvidia:
+		properties, ok := hostPciDevice.AdditionalProperties.(*nvidia.GpuProperties)
+		if !ok || properties == nil {
+			return fmt.Errorf("NVIDIA driver version not reported")
+		}
+		driverString := properties.DriverVersion
+		if driverString == "" {
+			return fmt.Errorf("NVIDIA driver version not reported")
+		}
+		matches, err := engines.DriverBranchMatches(constraintRequired, driverString)
+		if err != nil {
+			return err
+		}
+		if !matches {
+			return fmt.Errorf("NVIDIA driver version %s does not satisfy %s", driverString, constraintRequired)
+		}
+		return nil
+	default:
+		return fmt.Errorf("driver-version is not supported for vendor 0x%04x", hostPciDevice.VendorId)
+	}
 }

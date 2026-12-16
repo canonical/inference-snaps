@@ -6,6 +6,7 @@ import (
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 )
 
 func TestInfoLong(t *testing.T) {
@@ -45,7 +46,7 @@ func scoreEngineAgainstMachine(engineName string, machineName string) (*engines.
 	if err != nil {
 		return nil, fmt.Errorf("failed to load engine manifest: %v", err)
 	}
-	info, err := machineFixture(machineName)
+	info, err := testfixtures.Machine(machineName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get hardware info: %v", err)
 	}

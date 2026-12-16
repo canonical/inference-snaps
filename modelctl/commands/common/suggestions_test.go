@@ -63,3 +63,17 @@ func TestSuggestListModels(t *testing.T) {
 		})
 	}
 }
+
+func TestSuggestBetterEngine(t *testing.T) {
+	want := "The active engine is not the best fit for your machine. Try nvidia-gpu."
+	if got := SuggestBetterEngine("nvidia-gpu"); got != want {
+		t.Errorf("SuggestBetterEngine() = %q, want %q", got, want)
+	}
+}
+
+func TestSuggestSmallestModel(t *testing.T) {
+	want := "Hint: Pick the smallest one by running \"<snap-instance-name> use-model smallest-model\""
+	if got := SuggestSmallestModel("smallest-model"); got != want {
+		t.Errorf("SuggestSmallestModel() = %q, want %q", got, want)
+	}
+}

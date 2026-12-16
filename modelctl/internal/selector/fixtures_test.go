@@ -200,7 +200,7 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &nvidia.GpuProperties{
 						ComputeCapability: "6.1",
-						Vram:              2147483648,
+						Vram:              uint64(2147483648),
 					},
 				},
 			},
@@ -762,7 +762,8 @@ func machineFixture(name string) (*machine.Machine, error) {
 					},
 					AdditionalProperties: &nvidia.GpuProperties{
 						ComputeCapability: "8.9",
-						Vram:              6439305216,
+						Vram:              uint64(6439305216),
+						DriverVersion:     "580.159.03",
 					},
 				},
 			},

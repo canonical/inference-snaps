@@ -9,6 +9,7 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/selector"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 )
 
 func prepareTestData() (*enginesCommand, *outputEngines, error) {
@@ -23,7 +24,7 @@ func prepareTestData() (*enginesCommand, *outputEngines, error) {
 		return nil, nil, fmt.Errorf("error loading engines: %v", err)
 	}
 
-	machineInfo, err := machineFixture("xps13-7390")
+	machineInfo, err := testfixtures.Machine("xps13-7390")
 	if err != nil {
 		return nil, nil, fmt.Errorf("error getting hardware info: %v", err)
 	}

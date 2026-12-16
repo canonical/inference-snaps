@@ -20,20 +20,6 @@ func FmtPretty(v interface{}) string {
 	return string(jsonData)
 }
 
-// FmtBytes converts bytes to a printable string with binary prefixes (XiB)
-func FmtBytes(bytes uint64) string {
-	if bytes > 1024*1024*1024*1024 {
-		return fmt.Sprintf("%.1fTiB", float64(bytes)/1024/1024/1024/1024)
-	} else if bytes > 1024*1024*1024 {
-		return fmt.Sprintf("%.1fGiB", float64(bytes)/1024/1024/1024)
-	} else if bytes > 1024*1024 {
-		return fmt.Sprintf("%.1fMiB", float64(bytes)/1024/1024)
-	} else if bytes > 1024 {
-		return fmt.Sprintf("%.1fKiB", float64(bytes)/1024)
-	}
-	return fmt.Sprintf("%d", bytes)
-}
-
 // fmtBytesShortUnit formats a float with one or zero decimal places and appends a unit
 func fmtBytesShortUnit(value float64, unit string) string {
 	if value == float64(uint64(value)) {
