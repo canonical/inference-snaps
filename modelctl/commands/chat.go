@@ -35,12 +35,7 @@ func (cmd *chatCommand) run(_ *cobra.Command, _ []string) error {
 
 	chatBaseUrl, err := common.OpenAiBaseUrl(cmd.Context)
 	if err != nil {
-		switch {
-		case errors.Is(err, common.ErrNoActiveEngine):
-			return common.ErrNoActiveEngine
-		default:
-			return fmt.Errorf("getting OpenAI base URL: %w", err)
-		}
+		return fmt.Errorf("getting OpenAI base URL: %w", err)
 	}
 
 	if cmd.Snap.InstanceName() != "" {
