@@ -2,12 +2,12 @@ package commands
 
 import (
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -100,56 +100,29 @@ func Example_machineCommand_printMachineYaml() {
 	//       subvendor-name: Hewlett-Packard Company
 }
 
-func Test_newPciAdditionalDeviceProperties_invalidVRAM(t *testing.T) {
-	stderr, err := os.CreateTemp(t.TempDir(), "stderr-*")
-	if err != nil {
-		t.Fatal(err)
-	}
-	originalStderr := os.Stderr
-	os.Stderr = stderr
-	t.Cleanup(func() {
-		os.Stderr = originalStderr
-		stderr.Close()
-	})
-
-	properties := newPciAdditionalDeviceProperties(map[string]any{"vram": "8G"})
-	if properties != nil {
-		t.Errorf("expected nil properties for invalid VRAM, got %+v", properties)
-	}
-
-	output, err := os.ReadFile(stderr.Name())
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := "Warning: it was not possible to parse VRAM value: expected uint64, got string (8G).\n"
-	if string(output) != want {
-		t.Errorf("warning = %q, want %q", output, want)
-	}
-}
-
 func TestMachineNvidiaDriverVersion(t *testing.T) {
 	tests := []struct {
 		name       string
-		properties map[string]any
+		properties *nvidia.GpuProperties
 		wantDriver bool
 	}{
 		{
 			name:       "driver version only",
-			properties: map[string]any{"nvidia-driver-version": "580.159.03"},
+			properties: &nvidia.GpuProperties{DriverVersion: "580.159.03"},
 			wantDriver: true,
 		},
 		{
 			name: "driver version with other properties",
-			properties: map[string]any{
-				"nvidia-driver-version": "580.159.03",
-				"compute-capability":    "8.6",
-				"vram":                  uint64(12 * 1024 * 1024 * 1024),
+			properties: &nvidia.GpuProperties{
+				DriverVersion:     "580.159.03",
+				ComputeCapability: "8.6",
+				Vram:              uint64(12 * 1024 * 1024 * 1024),
 			},
 			wantDriver: true,
 		},
 		{
 			name:       "driver version absent",
-			properties: map[string]any{"compute-capability": "8.6"},
+			properties: &nvidia.GpuProperties{ComputeCapability: "8.6"},
 		},
 	}
 	formats := []struct {
@@ -188,7 +161,7 @@ func TestMachineNvidiaDriverVersion(t *testing.T) {
 				if tt.wantDriver && version != "580.159.03" {
 					t.Errorf("driver version = %v, want 580.159.03", version)
 				}
-				if tt.properties["compute-capability"] != nil && props["compute-capability"] != "8.6" {
+				if tt.properties.ComputeCapability != "" && props["compute-capability"] != "8.6" {
 					t.Errorf("compute capability = %v, want 8.6", props["compute-capability"])
 				}
 			})

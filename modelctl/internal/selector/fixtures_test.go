@@ -760,10 +760,10 @@ func machineFixture(name string) (*machine.Machine, error) {
 						DeviceName:    "AD107M [GeForce RTX 4050 Max-Q / Mobile]",
 						SubvendorName: "CLEVO/KAPOK Computer",
 					},
-					AdditionalProperties: map[string]any{
-						"compute-capability":    "8.9",
-						"vram":                  uint64(6439305216),
-						"nvidia-driver-version": "580.159.03",
+					AdditionalProperties: &nvidia.GpuProperties{
+						ComputeCapability: "8.9",
+						Vram:              6439305216,
+						DriverVersion:     "580.159.03",
 					},
 				},
 			},

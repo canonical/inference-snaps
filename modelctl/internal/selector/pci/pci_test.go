@@ -124,24 +124,24 @@ func TestCheckDriverVersion(t *testing.T) {
 		name       string
 		constraint string
 		vendor     uint16
-		properties map[string]any
+		properties any
 		wantError  string
 	}{
-		{"branch equal ignores minor and patch", "==580", 0x10de, map[string]any{"nvidia-driver-version": "580.1.0"}, ""},
-		{"branch minimum", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03"}, ""},
-		{"newer branch", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "581.0"}, ""},
-		{"older branch", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "579.999.999"}, "does not satisfy"},
-		{"branch range rejected", ">=580, <590", 0x10de, map[string]any{"nvidia-driver-version": "589.0.0.1"}, "parsing constraint"},
-		{"two-component version", "==580", 0x10de, map[string]any{"nvidia-driver-version": "580.159"}, ""},
-		{"four-component version", "==580", 0x10de, map[string]any{"nvidia-driver-version": "580.159.03.1"}, ""},
+		{"branch equal ignores minor and patch", "==580", 0x10de, &nvidia.GpuProperties{DriverVersion: "580.1.0"}, ""},
+		{"branch minimum", ">=580", 0x10de, &nvidia.GpuProperties{DriverVersion: "580.159.03"}, ""},
+		{"newer branch", ">=580", 0x10de, &nvidia.GpuProperties{DriverVersion: "581.0"}, ""},
+		{"older branch", ">=580", 0x10de, &nvidia.GpuProperties{DriverVersion: "579.999.999"}, "does not satisfy"},
+		{"branch range rejected", ">=580, <590", 0x10de, &nvidia.GpuProperties{DriverVersion: "589.0.0.1"}, "parsing constraint"},
+		{"two-component version", "==580", 0x10de, &nvidia.GpuProperties{DriverVersion: "580.159"}, ""},
+		{"four-component version", "==580", 0x10de, &nvidia.GpuProperties{DriverVersion: "580.159.03.1"}, ""},
 		{"missing", ">=580", 0x10de, nil, "not reported"},
-		{"nil value", ">=580", 0x10de, map[string]any{"nvidia-driver-version": nil}, "invalid NVIDIA driver version type"},
-		{"wrong type", ">=580", 0x10de, map[string]any{"nvidia-driver-version": 580}, "invalid NVIDIA driver version type"},
-		{"malformed version", ">=580", 0x10de, map[string]any{"nvidia-driver-version": "invalid"}, "parsing driver version"},
-		{"malformed constraint", ">=invalid", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "parsing constraint"},
-		{"dotted constraint", ">=580.95.05", 0x10de, map[string]any{"nvidia-driver-version": "580.95.05"}, "branch-only"},
-		{"unsupported Intel vendor", ">=580", 0x8086, map[string]any{"nvidia-driver-version": "580.159.03"}, "not supported for vendor 0x8086"},
-		{"unsupported AMD vendor", ">=580", 0x1002, map[string]any{"nvidia-driver-version": "580.159.03"}, "not supported for vendor 0x1002"},
+		{"nil properties", ">=580", 0x10de, (*nvidia.GpuProperties)(nil), "not reported"},
+		{"empty version", ">=580", 0x10de, &nvidia.GpuProperties{}, "not reported"},
+		{"malformed version", ">=580", 0x10de, &nvidia.GpuProperties{DriverVersion: "invalid"}, "parsing driver version"},
+		{"malformed constraint", ">=invalid", 0x10de, &nvidia.GpuProperties{DriverVersion: "580.95.05"}, "parsing constraint"},
+		{"dotted constraint", ">=580.95.05", 0x10de, &nvidia.GpuProperties{DriverVersion: "580.95.05"}, "branch-only"},
+		{"unsupported Intel vendor", ">=580", 0x8086, &intel.GpuProperties{}, "not supported for vendor 0x8086"},
+		{"unsupported AMD vendor", ">=580", 0x1002, &amd.GpuProperties{}, "not supported for vendor 0x1002"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -171,7 +171,7 @@ func TestDriverVersionCompatibilityAndScore(t *testing.T) {
 		t.Fatalf("missing driver must be reported: score %d, issues %v", score, issues)
 	}
 
-	host.AdditionalProperties = map[string]any{"nvidia-driver-version": "580.95.05"}
+	host.AdditionalProperties = &nvidia.GpuProperties{DriverVersion: "580.95.05"}
 	score, issues = scorePciDevice(device, host)
 	if score != baseScore || len(issues) != 0 {
 		t.Fatalf("matching driver should preserve score %d: score %d, issues %v", baseScore, score, issues)
