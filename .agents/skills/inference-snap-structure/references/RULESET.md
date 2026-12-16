@@ -162,7 +162,8 @@ MAY include OpenCL env when Intel/OpenCL runtime is used:
 ### 3.3 Plugs and slots
 
 MAY declare home plug for sideloading, only if specifically asked by the user when packaging the snap.
-Do not ask the user for permission to declare this plug and do not stop the packaging process if the user does not request it.
+User may explictly request this plug or full $HOME access for all users.
+Do not ask the user for permission to declare this plug and do not stop the packaging process if the user does not explicitly request it.
 
 ```yaml
 plugs:
