@@ -770,8 +770,9 @@ func machineFixture(name string) (*machine.Machine, error) {
 						SubvendorName: "CLEVO/KAPOK Computer",
 					},
 					AdditionalProperties: map[string]any{
-						"compute-capability": "8.9",
-						"vram":               uint64(6439305216),
+						"compute-capability":    "8.9",
+						"vram":                  uint64(6439305216),
+						"nvidia-driver-version": "580.159.03",
 					},
 				},
 			},

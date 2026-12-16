@@ -9,6 +9,43 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
 )
 
+func TestChatPreconditions(t *testing.T) {
+	tests := []struct {
+		name     string
+		noEngine bool
+		noModel  bool
+		want     string
+	}{
+		{name: "no engine", noEngine: true, want: "no engine is set: pick an engine and retry"},
+		{name: "no model", noModel: true, want: "no model is set: pick a model and retry"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := testRunContext(t, diagnoseRuntime)
+			activateTestModel(t, ctx)
+			if tt.noEngine {
+				if err := ctx.Cache.SetActiveEngine(""); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tt.noModel {
+				if err := ctx.Cache.SetActiveModel(""); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			cmd := Chat(ctx)
+			cmd.SetArgs([]string{})
+			cmd.SetOut(&bytes.Buffer{})
+			cmd.SetErr(&bytes.Buffer{})
+			err := cmd.Execute()
+			if err == nil || err.Error() != tt.want {
+				t.Fatalf("error = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
 type chatErrorCache struct {
 	storage.Cache
 	err error
@@ -22,17 +59,10 @@ func TestChatBaseURLErrors(t *testing.T) {
 	lookupErr := errors.New("cache unavailable")
 	tests := []struct {
 		name       string
-		noEngine   bool
 		cacheErr   error
 		wantErr    error
 		wantErrMsg string
 	}{
-		{
-			name:       "no active engine",
-			noEngine:   true,
-			wantErr:    common.ErrNoActiveEngine,
-			wantErrMsg: "no active engine",
-		},
 		{
 			name:       "no OpenAI server",
 			wantErr:    common.ErrNoOpenAiServer,
@@ -49,14 +79,11 @@ func TestChatBaseURLErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("ADDITIONAL_FEATURES", "")
 			ctx := testRunContext(t, "name: test-runtime\nservers:\n  kserve:\n    protocol: http\n    base-path: /v2\n")
-			if tt.noEngine {
-				if err := ctx.Cache.SetActiveEngine(""); err != nil {
-					t.Fatal(err)
-				}
-			}
+			activateTestModel(t, ctx)
 			if tt.cacheErr != nil {
 				ctx.Cache = chatErrorCache{Cache: ctx.Cache, err: tt.cacheErr}
 			}
+
 			cmd := Chat(ctx)
 			cmd.SetArgs([]string{})
 			cmd.SetOut(&bytes.Buffer{})
@@ -65,7 +92,7 @@ func TestChatBaseURLErrors(t *testing.T) {
 			if err == nil || err.Error() != tt.wantErrMsg {
 				t.Fatalf("error = %v, want %q", err, tt.wantErrMsg)
 			}
-			if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("error = %v, want %v", err, tt.wantErr)
 			}
 		})

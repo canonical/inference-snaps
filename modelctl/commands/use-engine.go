@@ -196,7 +196,7 @@ func (cmd *useEngineCommand) autoSelectScoredEngine(scoredEngines []engines.Scor
 		// otherwise continue with standard auto selection
 	}
 	if err := cmd.switchEngineWithMachine(selectedEngine.Name, machine); err != nil {
-		return fmt.Errorf("use engine: %s", err)
+		return err
 	}
 
 	return nil
@@ -237,13 +237,14 @@ func (cmd *useEngineCommand) switchEngineWithMachine(engineName string, machine 
 	if len(newEngineManifest.Model.Options) > 0 && machine != nil {
 		var scoredModels []models.ScoredManifest
 		newModelID, scoredModels, err = common.SelectModel(cmd.Context, *newEngineManifest, newModelID, machine)
-		if cmd.auto {
-			fmt.Println()
-			cmd.printScoredModels(scoredModels, newModelID)
-		}
 		if err != nil && err != common.ErrInsufficientDiskSpaceForModel && err != common.ErrInsufficientMemoryForModel && err != common.ErrNoSuitableGpuDevice {
 			return fmt.Errorf("selecting model: %v", err)
 		}
+
+		if cmd.auto {
+			fmt.Println()
+		}
+		cmd.printScoredModels(scoredModels, newModelID)
 	}
 
 	return cmd.switchEngineAndModel(engineName, newModelID)
@@ -301,11 +302,8 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 	if activeEngineName == newEngineName && activeModelID == newModelID {
 		// Neither engine nor model changed. Nothing left to do.
 		if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-			if !cmd.auto {
-				return fmt.Errorf("%s", common.SuggestNoCompatibleModel(newEngineName))
-			} else {
-				fmt.Fprintf(os.Stderr, "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
-			}
+			fmt.Println()
+			return cmd.noCompatibleModel(*newEngineManifest)
 		}
 		return nil
 	}
@@ -331,24 +329,15 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		return fmt.Errorf("setting active model: %v", err)
 	}
 
-	// add a newline in two cases, when auto selection is enabled or when no model could be selected and warning is printed
-	if cmd.auto {
-		fmt.Printf("\n")
-	}
+	fmt.Println()
 	fmt.Printf("Engine changed to %q.\n", newEngineName)
 	if newModelID != "" && activeModelID != newModelID {
 		fmt.Printf("Model changed to %q.\n", newModelID)
 	}
 
-	// The engine requires a model but none could be selected. Apply the engine
-	// change but don't restart, and return an error so the command exits
-	// non-zero, prompting the user to select a model manually.
+	// The engine requires a model but none could be selected
 	if newModelID == "" && len(newEngineManifest.Model.Options) > 0 {
-		if !cmd.auto {
-			return fmt.Errorf("%s", common.SuggestNoCompatibleModel(newEngineName))
-		} else {
-			fmt.Fprintf(os.Stderr, "Error: %s\n", common.SuggestNoCompatibleModel(newEngineName))
-		}
+		return cmd.noCompatibleModel(*newEngineManifest)
 	}
 
 	// Ask if the user wants to restart
@@ -359,6 +348,35 @@ func (cmd *useEngineCommand) switchEngineAndModel(newEngineName string, newModel
 		return common.PromptRestartToApplyChanges(cmd.Context, cmd.assumeYes)
 	}
 
+	return nil
+}
+
+// noCompatibleModel reports that no model fits the system requirements.
+// When auto selecting it only prints a Hint so that it doesn't fail at install time (called by the hooks).
+func (cmd *useEngineCommand) noCompatibleModel(engineManifest engines.Manifest) error {
+	if !cmd.auto {
+		return common.ErrNoCompatibleModelForEngine(engineManifest.Name)
+	}
+
+	smallestModelSize := ^uint64(0)
+	smallestModelName := ""
+	for _, modelName := range engineManifest.Model.Options {
+		modelManifest, err := models.LoadManifest(cmd.ModelsDir, modelName)
+		if err != nil {
+			return fmt.Errorf("loading model manifest: %v", err)
+		}
+		modelSize, err := utils.StringToBytes(modelManifest.DiskSize)
+		if err != nil {
+			return fmt.Errorf("parsing model disk size: %v", err)
+		}
+		if modelSize < smallestModelSize {
+			smallestModelSize = modelSize
+			smallestModelName = modelManifest.Name
+		}
+	}
+	fmt.Fprintln(os.Stderr, "No model selected.")
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, common.SuggestSmallestModel(smallestModelName))
 	return nil
 }
 
@@ -460,14 +478,10 @@ func (cmd *useEngineCommand) printScoredModels(scoredModels []models.ScoredManif
 			}
 			fmt.Println()
 		} else {
-			if cmd.Verbose {
-				fmt.Printf("✘ %s:\n", model.Name)
-				reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
-				for _, reason := range reasons {
-					fmt.Printf("  - %s\n", reason)
-				}
-			} else {
-				fmt.Printf("✘ %s\n", model.Name)
+			fmt.Printf("✘ %s:\n", model.Name)
+			reasons := cmd.modelVerboseIncompatibilityReasons(model.CompatibilityReport)
+			for _, reason := range reasons {
+				fmt.Printf("  - %s\n", reason)
 			}
 		}
 	}
@@ -475,13 +489,13 @@ func (cmd *useEngineCommand) printScoredModels(scoredModels []models.ScoredManif
 func (cmd *useEngineCommand) modelVerboseIncompatibilityReasons(report models.CompatibilityReport) []string {
 	var reasons []string
 	if report.RequiredMemory > report.TotalMemory {
-		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s", utils.FmtBytes(report.RequiredMemory), utils.FmtBytes(report.TotalMemory)))
+		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s", utils.FmtBytesShort(report.RequiredMemory), utils.FmtBytesShort(report.TotalMemory)))
 	}
 	if report.RequiredVram > report.TotalVram {
-		reasons = append(reasons, fmt.Sprintf("requires %s VRAM, has %s", utils.FmtBytes(report.RequiredVram), utils.FmtBytes(report.TotalVram)))
+		reasons = append(reasons, fmt.Sprintf("requires %s VRAM, has %s", utils.FmtBytesShort(report.RequiredVram), utils.FmtBytesShort(report.TotalVram)))
 	}
 	if !report.CompatibleDisk {
-		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytes(report.RequiredDiskSpace), utils.FmtBytes(report.AvailableDiskSpace)))
+		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytesShort(report.RequiredDiskSpace), utils.FmtBytesShort(report.AvailableDiskSpace)))
 	}
 	return reasons
 }
@@ -489,10 +503,10 @@ func (cmd *useEngineCommand) modelVerboseIncompatibilityReasons(report models.Co
 func (cmd *useEngineCommand) engineVerboseIncompatibilityReasons(report engines.CompatibilityReport) []string {
 	var reasons []string
 	if !report.CompatibleMemory {
-		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s (RAM + swap)", utils.FmtBytes(report.RequiredMemory), utils.FmtBytes(report.TotalRAM+report.TotalSwap)))
+		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s (RAM + swap)", utils.FmtBytesShort(report.RequiredMemory), utils.FmtBytesShort(report.TotalRAM+report.TotalSwap)))
 	}
 	if !report.CompatibleDisk {
-		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytes(report.RequiredDiskSpace), utils.FmtBytes(report.AvailableDiskSpace)))
+		reasons = append(reasons, fmt.Sprintf("requires %s disk space, has %s", utils.FmtBytesShort(report.RequiredDiskSpace), utils.FmtBytesShort(report.AvailableDiskSpace)))
 	}
 	if !report.CompatibleDevices {
 		reasons = append(reasons, "required device not found")

@@ -68,6 +68,7 @@ type Device struct {
 	VRam              *string `yaml:"vram,omitempty" json:"vram,omitempty"`
 	Microarchitecture *string `yaml:"microarchitecture,omitempty" json:"microarchitecture,omitempty"`
 	ComputeCapability *string `yaml:"compute-capability,omitempty" json:"compute-capability,omitempty"`
+	DriverVersion     *string `yaml:"driver-version,omitempty" json:"driver-version,omitempty"`
 
 	// Drivers
 	SnapConnections []string `yaml:"snap-connections,omitempty" json:"snap-connections,omitempty"`

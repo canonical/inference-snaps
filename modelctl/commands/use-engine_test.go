@@ -2,6 +2,8 @@ package commands
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -106,6 +108,8 @@ func ExampleUseEngine_noRestartWhenEngineAndModelUnchanged() {
 	}
 
 	// Output:
+	// Selecting a compatible model:
+	// ✔ 4b-it-int4-fq-ov: best match
 }
 
 func ExampleUseEngine_printMemoryIncompatibleModels() {
@@ -119,8 +123,10 @@ func ExampleUseEngine_printMemoryIncompatibleModels() {
 	// Output:
 	// Selecting a compatible model:
 	// ✔ fits: best match
-	// ✘ exceeds-ram
-	// ✘ exceeds-vram
+	// ✘ exceeds-ram:
+	//   - requires 16 memory, has 8
+	// ✘ exceeds-vram:
+	//   - requires 16 VRAM, has 8
 }
 
 func ExampleUseEngine_restartWhenEngineChanged() {
@@ -163,6 +169,9 @@ func ExampleUseEngine_restartWhenEngineChanged() {
 	}
 
 	// Output:
+	// Selecting a compatible model:
+	// ✔ 26b-q4-k-m-gguf: best match
+	//
 	// Engine changed to "cpu-avx1".
 	// Model changed to "26b-q4-k-m-gguf".
 	// [mock] Restarting all services
@@ -230,8 +239,12 @@ func ExampleUseEngine_autoSelectEngine() {
 	//
 	// Selecting a compatible model:
 	// ✔ 30m-q4-k-m-gguf: best match
-	// ✘ 26b-q4-k-m-gguf
-	// ✘ 30b-a3b-q4-k-m-gguf
+	// ✘ 26b-q4-k-m-gguf:
+	//   - requires 8G memory, has 5G
+	//   - requires 6G disk space, has 1G
+	// ✘ 30b-a3b-q4-k-m-gguf:
+	//   - requires 5.9T memory, has 5G
+	//   - requires 5.9T disk space, has 1G
 	//
 	// Engine changed to "cpu".
 	// Model changed to "30m-q4-k-m-gguf".
@@ -292,8 +305,9 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	if err != nil {
 		panic(err)
 	}
+
 	if err := cmd.autoSelectScoredEngine(scoredEngines, machine); err != nil {
-		panic(err)
+		fmt.Println("Error:", err)
 	}
 
 	// Output:
@@ -305,16 +319,15 @@ func ExampleUseEngine_autoSelectEngineVerbose() {
 	//
 	// Selecting a compatible model:
 	// ✘ 30m-q4-k-m-gguf:
-	//   - requires 1024.0KiB memory, has 1024
-	//   - requires 1024.0KiB disk space, has 0
+	//   - requires 1M memory, has 1K
+	//   - requires 1M disk space, has 0
 	// ✘ 26b-q4-k-m-gguf:
-	//   - requires 8.0GiB memory, has 1024
+	//   - requires 8G memory, has 1K
 	// ✘ 30b-a3b-q4-k-m-gguf:
-	//   - requires 5.9TiB memory, has 1024
-	//   - requires 5.9TiB disk space, has 0
+	//   - requires 5.9T memory, has 1K
+	//   - requires 5.9T disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// [mock] Restarting all services
 }
 
 func ExampleUseEngine_printIncompatibleModels() {
@@ -359,22 +372,21 @@ func ExampleUseEngine_printIncompatibleModels() {
 	}
 
 	if err := cmd.switchEngineWithMachine("cpu", machine); err != nil {
-		panic(err)
+		fmt.Println("Error:", err)
 	}
 
 	// Output:
 	// Selecting a compatible model:
 	// ✘ 30m-q4-k-m-gguf:
-	//   - requires 1024.0KiB memory, has 1024
-	//   - requires 1024.0KiB disk space, has 0
+	//   - requires 1M memory, has 1K
+	//   - requires 1M disk space, has 0
 	// ✘ 26b-q4-k-m-gguf:
-	//   - requires 8.0GiB memory, has 1024
+	//   - requires 8G memory, has 1K
 	// ✘ 30b-a3b-q4-k-m-gguf:
-	//   - requires 5.9TiB memory, has 1024
-	//   - requires 5.9TiB disk space, has 0
+	//   - requires 5.9T memory, has 1K
+	//   - requires 5.9T disk space, has 0
 	//
 	// Engine changed to "cpu".
-	// [mock] Restarting all services
 }
 
 // TestSwitchEngine_withModelID verifies that switchEngineAndModel respects an
@@ -1045,5 +1057,54 @@ func TestSwitchToPreinstalledEngineAndModel(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSwitchEngineAndModel_autoHintsSmallestModel(t *testing.T) {
+	setupSnapComponents(t, "runtime-llama-cpp-cpu")
+	cmd := newUseEngineCmd()
+	cmd.auto = true
+
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := r.Close(); err != nil {
+			t.Errorf("closing stderr pipe reader: %v", err)
+		}
+	}()
+
+	oldStderr := os.Stderr
+	os.Stderr = w
+	err = cmd.switchEngineAndModel("cpu", "")
+	os.Stderr = oldStderr
+	if closeErr := w.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil {
+		t.Fatalf("switchEngineAndModel() error = %v, want nil", err)
+	}
+
+	output, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "No model selected.\n\nHint: Pick the smallest one by running \"<snap-instance-name> use-model 30m-q4-k-m-gguf\"\n"
+	if string(output) != want {
+		t.Errorf("stderr = %q, want %q", output, want)
+	}
+}
+
+func TestSwitchEngineAndModel_manualError(t *testing.T) {
+	setupSnapComponents(t, "runtime-llama-cpp-cpu")
+	cmd := newUseEngineCmd()
+	err := cmd.switchEngineAndModel("cpu", "")
+	if err == nil {
+		t.Fatalf("switchEngineAndModel() error = nil, want an error")
+	}
+	want := "cannot find a model for \"cpu\" that fits system requirements: pick a model manually"
+	if err.Error() != want {
+		t.Errorf("error = %q, want %q", err.Error(), want)
 	}
 }

@@ -44,7 +44,7 @@ Install a supported inference snap.
 From the list of engines, find the engine with a description that matches your GPU:
 
 ```shell
-<inference-snap> list-engines
+<inference-snap> engines
 ```
 
 Switch to that engine and restart the snap:
