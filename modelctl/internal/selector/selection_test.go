@@ -9,6 +9,7 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/device/pci"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -113,12 +114,16 @@ func TestTopEngine(t *testing.T) {
 
 func TestDriverVersionSelection(t *testing.T) {
 	m := &machine.Machine{PCIDevices: []pci.Device{
-		{Slot: "old", DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{
-			"vram": uint64(16_000_000_000), "nvidia-driver-version": "570.0.0",
-		}},
-		{Slot: "new", DeviceClass: 0x0300, VendorId: 0x10de, AdditionalProperties: map[string]any{
-			"vram": uint64(4_000_000_000), "nvidia-driver-version": "580.95.05",
-		}},
+		{Slot: "old", DeviceClass: 0x0300, VendorId: 0x10de,
+			AdditionalProperties: &nvidia.GpuProperties{
+				Vram:          uint64(16_000_000_000),
+				DriverVersion: "570.0.0",
+			}},
+		{Slot: "new", DeviceClass: 0x0300, VendorId: 0x10de,
+			AdditionalProperties: &nvidia.GpuProperties{
+				Vram:          uint64(4_000_000_000),
+				DriverVersion: "580.95.05",
+			}},
 	}}
 
 	for _, group := range []string{"allof", "anyof"} {
@@ -143,7 +148,7 @@ func TestDriverVersionSelection(t *testing.T) {
 				t.Fatalf("driver incompatibility not reported: %v", devices[0].CompatibilityIssues)
 			}
 
-			m.PCIDevices[1].AdditionalProperties["vram"] = uint64(16_000_000_000)
+			m.PCIDevices[1].AdditionalProperties.(*nvidia.GpuProperties).Vram = uint64(16_000_000_000)
 			scored, err = ScoreEngines(m, []engines.Manifest{manifest})
 			if err != nil {
 				t.Fatal(err)
@@ -151,7 +156,7 @@ func TestDriverVersionSelection(t *testing.T) {
 			if !scored[0].CompatibilityReport.CompatibleDevices || scored[0].Score == 0 {
 				t.Fatal("GPU satisfying both requirements should be compatible")
 			}
-			m.PCIDevices[1].AdditionalProperties["vram"] = uint64(4_000_000_000)
+			m.PCIDevices[1].AdditionalProperties.(*nvidia.GpuProperties).Vram = uint64(4_000_000_000)
 		})
 	}
 

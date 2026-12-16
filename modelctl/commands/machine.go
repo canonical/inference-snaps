@@ -9,6 +9,10 @@ import (
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 	"github.com/canonical/lscompute/pkg/machine"
+	"github.com/canonical/lscompute/pkg/machine/device/fastrpc"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/amd"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/intel"
+	"github.com/canonical/lscompute/pkg/machine/device/pci/nvidia"
 	"github.com/canonical/lscompute/pkg/machine/host"
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v4"
@@ -63,7 +67,7 @@ type DiskDetails struct {
 	MountPoint *string `json:"mount-point,omitempty" yaml:"mount-point,omitempty"`
 	Path       string  `json:"path" yaml:"path"`
 	Total      uint64  `json:"total" yaml:"total"`
-	Avail      uint64  `json:"avail" yaml:"avail"`
+	Available  uint64  `json:"avail" yaml:"avail"`
 }
 
 func (d DiskDetails) MarshalYAML() (any, error) {
@@ -76,7 +80,7 @@ func (d DiskDetails) MarshalYAML() (any, error) {
 		MountPoint: d.MountPoint,
 		Path:       d.Path,
 		Total:      utils.FmtBytesShort(d.Total),
-		Avail:      utils.FmtBytesShort(d.Avail),
+		Avail:      utils.FmtBytesShort(d.Available),
 	}, nil
 }
 
@@ -98,22 +102,20 @@ type PciDeviceDetails struct {
 }
 
 type UsbDeviceDetails struct {
-	Bus                  string            `json:"bus" yaml:"bus"`
-	BusNumber            any               `json:"bus-number,omitempty" yaml:"bus-number,omitempty"`
-	DeviceNumber         uint8             `json:"device-number,omitempty" yaml:"device-number,omitempty"`
-	VendorId             utils.HexInt      `json:"vendor-id,omitempty" yaml:"vendor-id,omitempty"`
-	ProductId            utils.HexInt      `json:"product-id,omitempty" yaml:"product-id,omitempty"`
-	VendorName           string            `json:"vendor-name,omitempty" yaml:"vendor-name,omitempty"`
-	ProductName          string            `json:"product-name,omitempty" yaml:"product-name,omitempty"`
-	AdditionalProperties map[string]string `json:"additional-properties,omitempty" yaml:"additional-properties,omitempty"`
+	Bus          string       `json:"bus" yaml:"bus"`
+	BusNumber    any          `json:"bus-number,omitempty" yaml:"bus-number,omitempty"`
+	DeviceNumber uint8        `json:"device-number,omitempty" yaml:"device-number,omitempty"`
+	VendorID     utils.HexInt `json:"vendor-id,omitempty" yaml:"vendor-id,omitempty"`
+	ProductID    utils.HexInt `json:"product-id,omitempty" yaml:"product-id,omitempty"`
+	VendorName   string       `json:"vendor-name,omitempty" yaml:"vendor-name,omitempty"`
+	ProductName  string       `json:"product-name,omitempty" yaml:"product-name,omitempty"`
 }
 
 type FastRPCDeviceDetails struct {
-	Bus                  string            `json:"bus" yaml:"bus"`
-	Domain               string            `json:"domain,omitempty" yaml:"domain,omitempty"`
-	Index                int               `json:"index,omitempty" yaml:"index,omitempty"`
-	Secure               bool              `json:"secure,omitempty" yaml:"secure,omitempty"`
-	AdditionalProperties map[string]string `json:"additional-properties,omitempty" yaml:"additional-properties,omitempty"`
+	Bus    string                `json:"bus" yaml:"bus"`
+	Domain fastrpc.FastRPCDomain `json:"domain,omitempty" yaml:"domain,omitempty"`
+	Index  int                   `json:"index,omitempty" yaml:"index,omitempty"`
+	Secure bool                  `json:"secure,omitempty" yaml:"secure,omitempty"`
 }
 
 type ApusysDeviceDetails struct {
@@ -124,17 +126,13 @@ type ApusysDeviceDetails struct {
 }
 
 type PciAdditionalDeviceProperties struct {
-	Microarchitecture string  `json:"microarchitecture,omitempty" yaml:"microarchitecture,omitempty"`
-	Vram              *uint64 `json:"vram" yaml:"vram"`
-	ComputeCapability string  `json:"compute-capability,omitempty" yaml:"compute-capability,omitempty"`
-	DriverVersion     string  `json:"driver-version,omitempty" yaml:"driver-version,omitempty"`
+	Microarchitecture string `json:"microarchitecture,omitempty" yaml:"microarchitecture,omitempty"`
+	Vram              uint64 `json:"vram" yaml:"vram"`
+	ComputeCapability string `json:"compute-capability,omitempty" yaml:"compute-capability,omitempty"`
+	DriverVersion     string `json:"driver-version,omitempty" yaml:"driver-version,omitempty"`
 }
 
 func (a PciAdditionalDeviceProperties) MarshalYAML() (any, error) {
-	var vramOutput string
-	if a.Vram != nil {
-		vramOutput = utils.FmtBytesShort(*a.Vram)
-	}
 	return struct {
 		Microarchitecture string `yaml:"microarchitecture,omitempty"`
 		Vram              string `yaml:"vram,omitempty"`
@@ -142,7 +140,7 @@ func (a PciAdditionalDeviceProperties) MarshalYAML() (any, error) {
 		DriverVersion     string `yaml:"driver-version,omitempty"`
 	}{
 		Microarchitecture: a.Microarchitecture,
-		Vram:              vramOutput,
+		Vram:              utils.FmtBytesShort(a.Vram),
 		ComputeCapability: a.ComputeCapability,
 		DriverVersion:     a.DriverVersion,
 	}, nil
@@ -195,36 +193,24 @@ func NewMachineDetails(info *machine.Machine) *MachineDetails {
 	// Add USB devices
 	for _, d := range info.USBDevices {
 		v.Devices = append(v.Devices, UsbDeviceDetails{
-			Bus:                  d.Bus,
-			BusNumber:            utils.HexInt(d.BusNumber),
-			DeviceNumber:         d.DeviceNumber,
-			VendorId:             utils.HexInt(d.VendorId),
-			ProductId:            utils.HexInt(d.ProductId),
-			VendorName:           d.VendorName,
-			ProductName:          d.ProductName,
-			AdditionalProperties: d.AdditionalProperties,
+			Bus:          d.Bus,
+			BusNumber:    utils.HexInt(d.BusNumber),
+			DeviceNumber: d.DeviceNumber,
+			VendorID:     utils.HexInt(d.VendorId),
+			ProductID:    utils.HexInt(d.ProductId),
+			VendorName:   d.VendorName,
+			ProductName:  d.ProductName,
 		})
 	}
 
 	// Add FastRPC devices
 	for _, d := range info.FastRPCDevices {
-		v.Devices = append(v.Devices, FastRPCDeviceDetails{
-			Bus:                  d.Bus,
-			Domain:               string(d.Domain),
-			Index:                d.Index,
-			Secure:               d.Secure,
-			AdditionalProperties: d.AdditionalProperties,
-		})
+		v.Devices = append(v.Devices, FastRPCDeviceDetails(d))
 	}
 
 	// Add APUSYS devices
 	for _, d := range info.APUSYSDevices {
-		v.Devices = append(v.Devices, ApusysDeviceDetails{
-			Bus:        d.Bus,
-			Type:       d.Type,
-			SocID:      d.SocID,
-			VendorName: d.VendorName,
-		})
+		v.Devices = append(v.Devices, ApusysDeviceDetails(d))
 	}
 
 	if info.CPUs != nil {
@@ -245,42 +231,36 @@ func NewMachineDetails(info *machine.Machine) *MachineDetails {
 	if info.Disk != nil {
 		v.Disk = make([]DiskDetails, 0, len(info.Disk))
 		for _, d := range info.Disk {
-			v.Disk = append(v.Disk, DiskDetails{
-				MountPoint: d.MountPoint,
-				Path:       d.Path,
-				Total:      d.Total,
-				Avail:      d.Available,
-			})
+			v.Disk = append(v.Disk, DiskDetails(d))
 		}
 	}
 
 	return v
 }
 
-func newPciAdditionalDeviceProperties(props map[string]any) *PciAdditionalDeviceProperties {
-	if len(props) == 0 {
-		return nil
-	}
-
+func newPciAdditionalDeviceProperties(props any) *PciAdditionalDeviceProperties {
 	ap := &PciAdditionalDeviceProperties{}
-	if v, ok := props["microarchitecture"].(string); ok {
-		ap.Microarchitecture = v
-	}
-	if v, ok := props["compute-capability"].(string); ok {
-		ap.ComputeCapability = v
-	}
-	if v, ok := props["nvidia-driver-version"].(string); ok {
-		ap.DriverVersion = v
-	}
-	if v, ok := props["vram"]; ok {
-		if v != nil {
-			if s, ok := v.(uint64); ok {
-				ap.Vram = &s
-			} else {
-				fmt.Fprintf(os.Stderr, "Warning: it was not possible to parse VRAM value: expected uint64, got %T (%v).\n", v, v)
-				ap.Vram = nil
-			}
+	switch properties := props.(type) {
+	case *amd.GpuProperties:
+		if properties == nil {
+			return nil
 		}
+		ap.Vram = properties.Vram
+		ap.Microarchitecture = properties.Microarchitecture
+	case *intel.GpuProperties:
+		if properties == nil {
+			return nil
+		}
+		ap.Vram = properties.Vram
+	case *nvidia.GpuProperties:
+		if properties == nil {
+			return nil
+		}
+		ap.Vram = properties.Vram
+		ap.ComputeCapability = properties.ComputeCapability
+		ap.DriverVersion = properties.DriverVersion
+	default:
+		return nil
 	}
 	if *ap == (PciAdditionalDeviceProperties{}) {
 		return nil
