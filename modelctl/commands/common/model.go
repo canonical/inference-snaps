@@ -289,7 +289,7 @@ func ScoreModels(ctx *Context, modelOptions []string, manifests map[string]model
 
 	enginesRequiredGpus := GetEngineGpuDevices(activeEngineManifest)
 	vRam, isUnifiedMemory, err := getTopGpuVram(machine, enginesRequiredGpus)
-	if err != nil && len(enginesRequiredGpus) > 0 {
+	if err != nil && len(enginesRequiredGpus) > 0 && err != ErrNoSuitableGpuDevice {
 		return nil, err
 	}
 
