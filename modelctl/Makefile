@@ -7,7 +7,7 @@ export VERSION := $(shell git describe --tags --always --dirty)
 LDFLAGS  := -s -w -X 'main.version=$$VERSION'
 
 # CGO_ENABLED=0 produces a statically linked binary
-GO_BUILD := CGO_ENABLED=0 go build -ldflags="$(LDFLAGS)"
+GO_BUILD := CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)"
 
 .PHONY: all build test stage snap install clean
 
