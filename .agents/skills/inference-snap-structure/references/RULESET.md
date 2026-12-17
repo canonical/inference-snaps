@@ -161,11 +161,12 @@ MAY include OpenCL env when Intel/OpenCL runtime is used:
 
 ### 3.3 Plugs and slots
 
-MUST declare home plug for sideloading:
+MAY declare this home plug configuration for sideloading a model from $HOME directory, only if specifically asked by the user when packaging the snap.
+User may explicitly request this plug configuration for full $HOME access to all users.
+Do not ask the user for permission to declare this plug and do not stop the packaging process if the user does not explicitly request it.
 
 ```yaml
 plugs:
-  # To allow sideloading models by root
   home:
     read: all
 ```
@@ -376,7 +377,7 @@ apps:
       - network-bind
       - hardware-observe
       - opengl
-      - home
+      # MAY include home plug if explicitly asked by the user and if home plug configuration read: all is added
       # MAY include process-control only if a llama.cpp-rocm is present
 
   server-webui:
