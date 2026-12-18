@@ -291,10 +291,9 @@ func (c *chatClient) handlePrompt(params openai.ChatCompletionNewParams, prompt 
 		return params, err
 	}
 
-	// Store previous prompts for context
-	if appendParam != nil {
-		params.Messages = append(params.Messages, *appendParam)
-	}
+	// Store previous prompts for context. An empty reply is still recorded as
+	// an assistant turn so the history stays alternating.
+	params.Messages = append(params.Messages, *appendParam)
 	fmt.Println()
 
 	return params, nil
@@ -373,10 +372,14 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 			SuggestServerLogs())
 	}
 
-	// After the stream is finished, acc can be used like a ChatCompletion
-	appendParam := acc.Choices[0].Message.ToParam()
-	if acc.Choices[0].Message.Content == "" {
-		return nil, nil
+	// After the stream is finished, acc can be used like a ChatCompletion.
+	// ToParam omits the content of an empty message, so build the assistant
+	// turn explicitly: an empty reply must still be recorded as a turn.
+	message := acc.Choices[0].Message
+	if message.Content == "" {
+		empty := openai.AssistantMessage("")
+		return &empty, nil
 	}
+	appendParam := message.ToParam()
 	return &appendParam, nil
 }
