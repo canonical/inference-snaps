@@ -1,6 +1,7 @@
 package common
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -160,6 +161,12 @@ func GetModelDetailsByNameOrAlias(ctx *Context, modelName string, machine *machi
 		manifestsByName[manifest.Name] = manifest
 	}
 	scoredModels, err := ScoreModels(ctx, activeEngineManifest.Model.Options, manifestsByName, machine, *activeEngineManifest)
+	if errors.Is(err, ErrNoSuitableGpuDevice) {
+		// An engine can be in use without a matching GPU. Report it as an issue
+		// instead of failing, because the other details are still valid.
+		modelDetails.CompatibilityIssues = []string{ErrNoSuitableGpuDevice.Error()}
+		return &modelDetails, nil
+	}
 	if err != nil {
 		return nil, err
 	}
