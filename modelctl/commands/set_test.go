@@ -379,6 +379,66 @@ func TestSet(t *testing.T) {
 	})
 }
 
+func TestSetHttpPort(t *testing.T) {
+	const currentPort = "8080"
+
+	tests := map[string]struct {
+		key     string
+		value   string
+		wantErr bool
+	}{
+		"lowest port":                  {key: "http.port", value: "1"},
+		"highest port":                 {key: "http.port", value: "65535"},
+		"namespaced port":              {key: "webui.http.port", value: "9090"},
+		"other keys are not validated": {key: "api.endpoint", value: "abcd"},
+		"zero":                         {key: "http.port", value: "0", wantErr: true},
+		"above range":                  {key: "http.port", value: "65536", wantErr: true},
+		"negative":                     {key: "http.port", value: "-1", wantErr: true},
+		"not a number":                 {key: "http.port", value: "abcd", wantErr: true},
+		"decimal":                      {key: "http.port", value: "80.5", wantErr: true},
+		"empty":                        {key: "http.port", value: "", wantErr: true},
+		"invalid namespaced port":      {key: "webui.http.port", value: "99999", wantErr: true},
+	}
+
+	for testName, testCase := range tests {
+		t.Run(testName, func(t *testing.T) {
+			config := storage.NewMockConfig()
+			if err := config.Set(testCase.key, currentPort, storage.UserConfig); err != nil {
+				t.Fatal(err)
+			}
+			cmd := setCommand{
+				noRestart: true,
+				Context: &common.Context{
+					Config: config,
+					Snap:   snap.Mock(),
+				},
+			}
+
+			err := cmd.set([]string{testCase.key + "=" + testCase.value})
+
+			wantValue := testCase.value
+			if testCase.wantErr {
+				wantValue = currentPort // a rejected value must not be stored
+				if err == nil {
+					t.Error("expected error, got nil")
+				} else if !strings.Contains(err.Error(), "from 1 to 65535") {
+					t.Errorf("expected error to state the valid range, got %q", err)
+				}
+			} else if err != nil {
+				t.Errorf("expected no error, got %q", err)
+			}
+
+			values, err := config.Get(testCase.key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if values[testCase.key] != wantValue {
+				t.Errorf("expected %s to be %q, got %q", testCase.key, wantValue, values[testCase.key])
+			}
+		})
+	}
+}
+
 func ExampleSet_assumeYesRestartServices() {
 	if err := os.Setenv("SNAP_INSTANCE_NAME", "example-snap"); err != nil {
 		panic(err)

@@ -3,9 +3,11 @@ package commands
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/commands/common"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/runtimes"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 	"github.com/spf13/cobra"
@@ -64,6 +66,10 @@ func (cmd *setCommand) set(keyValuePairs []string) error {
 	}
 
 	if err := validateEnvKeys(keyValues); err != nil {
+		return err
+	}
+
+	if err := validateHttpPorts(keyValues); err != nil {
 		return err
 	}
 
@@ -155,6 +161,22 @@ func validateEnvKeys(keyValues map[string]string) error {
 		}
 		if !envKeyNameRegex.MatchString(name) {
 			return fmt.Errorf("invalid key %q: key must start with a lowercase letter and contain only lowercase letters, digits, and single hyphens", name)
+		}
+	}
+	return nil
+}
+
+// validateHttpPorts rejects HTTP port values that are not whole numbers from 1
+// to 65535. The port key can have a namespace prefix, e.g. webui.http.port.
+func validateHttpPorts(keyValues map[string]string) error {
+	for key, value := range keyValues {
+		if key != runtimes.HttpPortConfKey && !strings.HasSuffix(key, "."+runtimes.HttpPortConfKey) {
+			continue
+		}
+		// A bit size of 16 limits the value to 65535
+		port, err := strconv.ParseUint(value, 10, 16)
+		if err != nil || port == 0 {
+			return fmt.Errorf("invalid value %q for %q: port must be a whole number from 1 to 65535", value, key)
 		}
 	}
 	return nil
