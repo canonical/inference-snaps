@@ -4,12 +4,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/models"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/cpu"
@@ -153,6 +155,36 @@ func TestGetModelManifestByNameOrAlias(t *testing.T) {
 				t.Errorf("expected Alias %q, got %q", tc.wantAlias, manifest.Alias)
 			}
 		})
+	}
+}
+
+func TestGetModelDetailsWithoutSuitableGpu(t *testing.T) {
+	const modelName = "4b-it-int4-fq-ov"
+
+	cache := storage.NewMockCache()
+	if err := cache.SetActiveEngine("intel-gpu"); err != nil {
+		t.Fatalf("SetActiveEngine: %v", err)
+	}
+	ctx := &Context{
+		ModelsDir:  "../../test_data/models",
+		EnginesDir: "../../test_data/engines",
+		Cache:      cache,
+	}
+	machineWithoutGpu, err := testfixtures.Machine("dummy-machine")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	modelDetails, err := GetModelDetailsByNameOrAlias(ctx, modelName, machineWithoutGpu)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if modelDetails.Name != modelName {
+		t.Errorf("expected name %q, got %q", modelName, modelDetails.Name)
+	}
+	wantIssues := []string{"no suitable GPU device found"}
+	if !slices.Equal(modelDetails.CompatibilityIssues, wantIssues) {
+		t.Errorf("expected compatibility issues %q, got %q", wantIssues, modelDetails.CompatibilityIssues)
 	}
 }
 
