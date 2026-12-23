@@ -198,7 +198,7 @@ type countingRestartSnap struct {
 	calls int
 }
 
-func (s *countingRestartSnap) Restart(service ...string) error {
+func (s *countingRestartSnap) Restart(_ ...string) error {
 	s.calls++
 	if len(s.errs) == 0 {
 		return nil
