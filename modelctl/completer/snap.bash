@@ -27,3 +27,6 @@
 unset -f _init_completion
 
 source <($SNAP/bin/modelctl completion bash)
+
+# snapd shadows the compopt builtin, so cobra can't turn off the file completion it registers by default.
+complete -F "__start_$SNAP_INSTANCE_NAME" "$SNAP_INSTANCE_NAME"
