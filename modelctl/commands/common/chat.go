@@ -370,13 +370,13 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 			SuggestServerLogs())
 	}
 
+	if truncated {
+		fmt.Print("\n[stopped early: max length reached — type \"continue\" for more]")
+	}
+
 	if len(acc.Choices) == 0 {
 		return nil, fmt.Errorf("server returned an empty response\n\n%s",
 			SuggestServerLogs())
-	}
-
-	if truncated {
-		fmt.Print("\n[stopped early: max length reached — type \"continue\" for more]")
 	}
 
 	// After the stream is finished, acc can be used like a ChatCompletion
