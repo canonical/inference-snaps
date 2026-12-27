@@ -2,12 +2,14 @@ package common
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 
+	"github.com/fatih/color"
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 
@@ -136,4 +138,96 @@ func TestWaitForServer(t *testing.T) {
 			})
 		})
 	}
+}
+
+func Example_chatClient_truncatedReply() {
+	for _, finishReason := range []string{"length", "stop"} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var request struct{ Messages json.RawMessage }
+			err := json.NewDecoder(r.Body).Decode(&request)
+			fmt.Printf("%s request: %s %v\n", finishReason, request.Messages, err)
+
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = fmt.Fprintf(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Partial answer\"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":%q}]}\n\ndata: [DONE]\n\n", finishReason)
+		}))
+
+		c := ChatClient(server.URL, "example", false)
+		params := openai.ChatCompletionNewParams{}
+		for _, prompt := range []string{"why sky blue", "continue"} {
+			var err error
+			if params, err = c.handlePrompt(params, prompt); err != nil {
+				fmt.Println(err)
+			}
+		}
+		server.Close()
+	}
+
+	// Output:
+	// length request: [{"content":"why sky blue","role":"user"}] <nil>
+	// Partial answer
+	// [stopped early: max length reached — type "continue" for more]
+	// length request: [{"content":"why sky blue","role":"user"},{"content":"Partial answer","role":"assistant"},{"content":"continue","role":"user"}] <nil>
+	// Partial answer
+	// [stopped early: max length reached — type "continue" for more]
+	// stop request: [{"content":"why sky blue","role":"user"}] <nil>
+	// Partial answer
+	// stop request: [{"content":"why sky blue","role":"user"},{"content":"Partial answer","role":"assistant"},{"content":"continue","role":"user"}] <nil>
+	// Partial answer
+}
+
+func Example_chatClient_finishReasons() {
+	defer func(noColor bool) { color.NoColor = noColor }(color.NoColor)
+	color.NoColor = true
+
+	for _, choices := range [][]string{
+		{`{"delta":{"content":"length with content"},"finish_reason":"length"}`},
+		{`{"delta":{"content":"length, "}}`, `{"delta":{"content":"then usage"}}`, `{"delta":{"content":""},"finish_reason":"length"}`, ``},
+		{`{"delta":{"content":"length, then null"},"finish_reason":"length"}`, `{"delta":{},"finish_reason":null}`},
+		{`{"delta":{"reasoning_content":"reasoning only"}}`, `{"delta":{},"finish_reason":"length"}`},
+		{`{"delta":{"reasoning_content":"reasoning"}}`, `{"delta":{"content":"and content"}}`, `{"delta":{},"finish_reason":"length"}`},
+		{`{"delta":{"content":"absent"}}`},
+		{`{"delta":{"content":"null"},"finish_reason":null}`},
+		{`{"delta":{"content":"empty"},"finish_reason":""}`},
+		{`{"delta":{"content":"content_filter"},"finish_reason":"content_filter"}`},
+		{`{"delta":{"content":"tool_calls"},"finish_reason":"tool_calls"}`},
+		{`{"delta":{"content":"length, then error"},"finish_reason":"length"}`, `],"error":{"message":"failed"},"ignored":[`},
+	} {
+		var body string
+		for _, choice := range choices {
+			body += "data: {\"choices\":[" + choice + "]}\n\n"
+		}
+		_, err := processTestStream(body + "data: [DONE]\n\n")
+		fmt.Printf("\nfailed: %t\n", err != nil)
+	}
+
+	// Output:
+	// length with content
+	// [stopped early: max length reached — type "continue" for more]
+	// failed: false
+	// length, then usage
+	// [stopped early: max length reached — type "continue" for more]
+	// failed: false
+	// length, then null
+	// [stopped early: max length reached — type "continue" for more]
+	// failed: false
+	// reasoning only
+	// [stopped early: max length reached — type "continue" for more]
+	// failed: false
+	// reasoning
+	//
+	// and content
+	// [stopped early: max length reached — type "continue" for more]
+	// failed: false
+	// absent
+	// failed: false
+	// null
+	// failed: false
+	// empty
+	// failed: false
+	// content_filter
+	// failed: false
+	// tool_calls
+	// failed: false
+	// length, then error
+	// failed: true
 }
