@@ -305,6 +305,7 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 	acc := openai.ChatCompletionAccumulator{}
 
 	thinking := false
+	truncated := false
 
 	for stream.Next() {
 		chunk := stream.Current()
@@ -325,6 +326,7 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 
 		// Print chunks as they are received
 		if len(chunk.Choices) > 0 {
+			truncated = truncated || chunk.Choices[0].FinishReason == "length"
 
 			// Gemma-4 and Nemotron-3 set a `reasoning_content` field for thinking output.
 			// The OpenAI library does not contain it, so parse it manually.
@@ -371,6 +373,10 @@ func (c *chatClient) processStream(stream *ssestream.Stream[openai.ChatCompletio
 	if len(acc.Choices) == 0 {
 		return nil, fmt.Errorf("server returned an empty response\n\n%s",
 			SuggestServerLogs())
+	}
+
+	if truncated {
+		fmt.Print("\n[stopped early: max length reached — type \"continue\" for more]")
 	}
 
 	// After the stream is finished, acc can be used like a ChatCompletion
