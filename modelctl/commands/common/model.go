@@ -37,7 +37,9 @@ type ModelDetails struct {
 
 func (m *ModelDetails) fillIncompatibilityIssues(report models.CompatibilityReport) {
 	var issues []string
-	if report.TotalVram < report.RequiredVram {
+	if report.MissingGpu {
+		issues = append(issues, NoSuitableGpuDevice)
+	} else if report.TotalVram < report.RequiredVram {
 		issues = append(issues, "insufficient VRAM")
 	} else if report.TotalMemory < report.RequiredMemory {
 		issues = append(issues, "insufficient system memory")
@@ -161,12 +163,6 @@ func GetModelDetailsByNameOrAlias(ctx *Context, modelName string, machine *machi
 		manifestsByName[manifest.Name] = manifest
 	}
 	scoredModels, err := ScoreModels(ctx, activeEngineManifest.Model.Options, manifestsByName, machine, *activeEngineManifest)
-	if errors.Is(err, ErrNoSuitableGpuDevice) {
-		// An engine can be in use without a matching GPU. Report it as an issue
-		// instead of failing, because the other details are still valid.
-		modelDetails.CompatibilityIssues = []string{ErrNoSuitableGpuDevice.Error()}
-		return &modelDetails, nil
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -296,7 +292,9 @@ func ScoreModels(ctx *Context, modelOptions []string, manifests map[string]model
 
 	enginesRequiredGpus := GetEngineGpuDevices(activeEngineManifest)
 	vRam, isUnifiedMemory, err := getTopGpuVram(machine, enginesRequiredGpus)
-	if err != nil && len(enginesRequiredGpus) > 0 {
+	// Without a matching GPU, continue scoring so that all compatibility issues are reported
+	missingGpu := len(enginesRequiredGpus) > 0 && errors.Is(err, ErrNoSuitableGpuDevice)
+	if err != nil && len(enginesRequiredGpus) > 0 && !missingGpu {
 		return nil, err
 	}
 
@@ -354,6 +352,7 @@ func ScoreModels(ctx *Context, modelOptions []string, manifests map[string]model
 			AvailableDiskSpace: availableDiskSpace,
 			RequiredMemory:     requiredMemory,
 			TotalMemory:        systemMemory,
+			MissingGpu:         missingGpu,
 			RequiredVram:       requiredVram,
 			TotalVram:          vRam,
 		}

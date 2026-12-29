@@ -28,12 +28,13 @@ type CompatibilityReport struct {
 	AvailableDiskSpace uint64
 	RequiredMemory     uint64
 	TotalMemory        uint64
+	MissingGpu         bool // the engine needs a GPU, but no suitable one was found
 	RequiredVram       uint64
 	TotalVram          uint64
 }
 
 func (report CompatibilityReport) Compatible() bool {
-	return report.CompatibleDisk && report.RequiredMemory <= report.TotalMemory && report.RequiredVram <= report.TotalVram
+	return report.CompatibleDisk && !report.MissingGpu && report.RequiredMemory <= report.TotalMemory && report.RequiredVram <= report.TotalVram
 }
 
 type ScoredManifest struct {

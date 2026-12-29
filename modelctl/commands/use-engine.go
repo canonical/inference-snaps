@@ -237,7 +237,7 @@ func (cmd *useEngineCommand) switchEngineWithMachine(engineName string, machine 
 	if len(newEngineManifest.Model.Options) > 0 && machine != nil {
 		var scoredModels []models.ScoredManifest
 		newModelID, scoredModels, err = common.SelectModel(cmd.Context, *newEngineManifest, newModelID, machine)
-		if err != nil && err != common.ErrInsufficientDiskSpaceForModel && err != common.ErrInsufficientMemoryForModel && err != common.ErrNoSuitableGpuDevice {
+		if err != nil && err != common.ErrInsufficientDiskSpaceForModel && err != common.ErrInsufficientMemoryForModel {
 			return fmt.Errorf("selecting model: %v", err)
 		}
 
@@ -491,7 +491,9 @@ func (cmd *useEngineCommand) modelVerboseIncompatibilityReasons(report models.Co
 	if report.RequiredMemory > report.TotalMemory {
 		reasons = append(reasons, fmt.Sprintf("requires %s memory, has %s", utils.FmtBytesShort(report.RequiredMemory), utils.FmtBytesShort(report.TotalMemory)))
 	}
-	if report.RequiredVram > report.TotalVram {
+	if report.MissingGpu {
+		reasons = append(reasons, common.NoSuitableGpuDevice)
+	} else if report.RequiredVram > report.TotalVram {
 		reasons = append(reasons, fmt.Sprintf("requires %s VRAM, has %s", utils.FmtBytesShort(report.RequiredVram), utils.FmtBytesShort(report.TotalVram)))
 	}
 	if !report.CompatibleDisk {
