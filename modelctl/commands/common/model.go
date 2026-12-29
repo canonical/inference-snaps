@@ -1,6 +1,7 @@
 package common
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -36,7 +37,9 @@ type ModelDetails struct {
 
 func (m *ModelDetails) fillIncompatibilityIssues(report models.CompatibilityReport) {
 	var issues []string
-	if report.TotalVram < report.RequiredVram {
+	if report.MissingGpu {
+		issues = append(issues, NoSuitableGpuDevice)
+	} else if report.TotalVram < report.RequiredVram {
 		issues = append(issues, "insufficient VRAM")
 	} else if report.TotalMemory < report.RequiredMemory {
 		issues = append(issues, "insufficient system memory")
@@ -289,7 +292,9 @@ func ScoreModels(ctx *Context, modelOptions []string, manifests map[string]model
 
 	enginesRequiredGpus := GetEngineGpuDevices(activeEngineManifest)
 	vRam, isUnifiedMemory, err := getTopGpuVram(machine, enginesRequiredGpus)
-	if err != nil && len(enginesRequiredGpus) > 0 {
+	// Without a matching GPU, continue scoring so that all compatibility issues are reported
+	missingGpu := len(enginesRequiredGpus) > 0 && errors.Is(err, ErrNoSuitableGpuDevice)
+	if err != nil && len(enginesRequiredGpus) > 0 && !missingGpu {
 		return nil, err
 	}
 
@@ -347,6 +352,7 @@ func ScoreModels(ctx *Context, modelOptions []string, manifests map[string]model
 			AvailableDiskSpace: availableDiskSpace,
 			RequiredMemory:     requiredMemory,
 			TotalMemory:        systemMemory,
+			MissingGpu:         missingGpu,
 			RequiredVram:       requiredVram,
 			TotalVram:          vRam,
 		}

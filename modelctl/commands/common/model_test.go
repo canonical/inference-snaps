@@ -4,12 +4,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/engines"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/models"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/storage"
+	"github.com/canonical/inference-snaps/modelctl/v2/internal/testfixtures"
 	"github.com/canonical/inference-snaps/modelctl/v2/internal/utils"
 	"github.com/canonical/lscompute/pkg/machine"
 	"github.com/canonical/lscompute/pkg/machine/cpu"
@@ -153,6 +155,75 @@ func TestGetModelManifestByNameOrAlias(t *testing.T) {
 				t.Errorf("expected Alias %q, got %q", tc.wantAlias, manifest.Alias)
 			}
 		})
+	}
+}
+
+func TestGetModelDetailsWithoutSuitableGpu(t *testing.T) {
+	const modelName = "4b-it-int4-fq-ov"
+
+	for _, test := range []struct {
+		name          string
+		availableDisk uint64
+		wantIssues    []string
+	}{
+		{name: "enough disk space", availableDisk: 100_000_000_000, wantIssues: []string{"no suitable GPU device found"}},
+		{name: "low disk space", availableDisk: 1, wantIssues: []string{"no suitable GPU device found", "insufficient disk space"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("SNAP_COMPONENTS", t.TempDir())
+
+			cache := storage.NewMockCache()
+			if err := cache.SetActiveEngine("intel-gpu"); err != nil {
+				t.Fatalf("SetActiveEngine: %v", err)
+			}
+			ctx := &Context{
+				ModelsDir:  "../../test_data/models",
+				EnginesDir: "../../test_data/engines",
+				Cache:      cache,
+			}
+			machineWithoutGpu, err := testfixtures.Machine("dummy-machine")
+			if err != nil {
+				t.Fatal(err)
+			}
+			machineWithoutGpu.Disk[0].Available = test.availableDisk
+
+			modelDetails, err := GetModelDetailsByNameOrAlias(ctx, modelName, machineWithoutGpu)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if modelDetails.Name != modelName {
+				t.Errorf("expected name %q, got %q", modelName, modelDetails.Name)
+			}
+			if !slices.Equal(modelDetails.CompatibilityIssues, test.wantIssues) {
+				t.Errorf("expected compatibility issues %q, got %q", test.wantIssues, modelDetails.CompatibilityIssues)
+			}
+		})
+	}
+}
+
+func TestSelectModelWithoutSuitableGpu(t *testing.T) {
+	t.Setenv("SNAP_COMPONENTS", t.TempDir())
+
+	modelsDir := t.TempDir()
+	writeModelYAML(t, modelsDir, "small", "name: small\ndisk-size: 2\nrequired-memory: 0\n")
+	hostMachine := &machine.Machine{}
+	hostMachine.Memory.TotalRam = 100
+	hostMachine.Disk = []disk.Disk{{Path: "/var/lib/snapd/snaps", Available: 100}}
+	engine := engines.Manifest{Model: engines.Model{Options: []string{"small"}}}
+	engine.Devices.Allof = []engines.Device{{Type: "gpu"}}
+
+	selected, scoredModels, err := SelectModel(&Context{ModelsDir: modelsDir}, engine, "small", hostMachine)
+	if !errors.Is(err, ErrInsufficientMemoryForModel) {
+		t.Errorf("error = %v, want %v", err, ErrInsufficientMemoryForModel)
+	}
+	if selected != "" {
+		t.Errorf("selected = %q, want no model", selected)
+	}
+	if len(scoredModels) != 1 {
+		t.Fatalf("got %d scored models, want 1", len(scoredModels))
+	}
+	if report := scoredModels[0].CompatibilityReport; !report.MissingGpu || report.Compatible() {
+		t.Errorf("expected model to be incompatible because of the missing GPU, got %+v", report)
 	}
 }
 
